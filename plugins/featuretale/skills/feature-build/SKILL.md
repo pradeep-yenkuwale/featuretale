@@ -1,0 +1,109 @@
+---
+name: feature-build
+description: Stage 5 of the featuretale delivery flow. Build the approved plan.md tasks test-first, one commit per task, with a test baseline and regression check before and after each task. With no argument, lists planned features on local and remote feature/* branches.
+argument-hint: "[feature-slug] [task-id | next | all]"
+disable-model-invocation: true
+allowed-tools:
+  - Read
+  - Glob
+  - Grep
+  - Write
+  - Edit
+  - AskUserQuestion
+  - Bash
+---
+
+# /feature-build: build the planned tasks (stage 5)
+
+**Run by:** a developer or an autonomous agent. **Writes:** code, tests, one commit per task,
+task status in the tracker.
+
+`Bash` is unrestricted here because tasks run the project's own build and test commands.
+Still: never `git push`, never force, never rewrite history, never skip hooks, never touch
+files outside the repo.
+
+## 1. Pick the feature
+
+1. Read `${CLAUDE_PLUGIN_ROOT}/skills/_shared/conventions.md` and follow it.
+2. Read `architectures/_project.md` (missing → `/flow-setup`, stop). Use only its commands.
+3. **No slug in `$ARGUMENTS`:** run `${CLAUDE_PLUGIN_ROOT}/scripts/find-features.sh --planned`
+   and show the list (e.g. `one-to-one-voice-calling (execution 4/11)`), then ask which one.
+   If the list is empty, say so and suggest `/feature-status`.
+4. **Branch:** must be `feature/<slug>`. If not, list local `feature/*` and `bugfix/*` branches
+   (`check-branch.sh --list`) and offer to switch, only after a yes and only with a clean
+   tree. A remote-only branch: `git switch feature/<slug>` (creates the tracking branch).
+5. **Gate:** `plan` must be `approved`, with no earlier stage `stale` or reopened (else stop,
+   or override with reason). If `execution` shows `stale` but the plan has been re-approved
+   since the change, continue: the first task you start sets execution back to `in_progress`. **Clean tree:** `check-branch.sh --clean`; if dirty, show the changes and ask
+   whether to continue.
+
+## 2. Interview
+
+- ★ Which tasks: **next** unblocked, a specific id, or **all** remaining? (Take it from
+  `$ARGUMENTS` if given.) A task is unblocked when it is `todo` and every `after:` dependency
+  is `done`. List them with `tracker.sh tasks <slug>`.
+- Pause for review after each task, or run through? (Default: pause after each task.)
+
+## 3. Loop per task
+
+For each selected task, re-read **only** that task in `plan.md` and the LLD sections it links
+(not the whole LLD; this keeps context small on large features).
+
+1. **Start:** `tracker.sh task <slug> <Tn> in_progress`.
+2. **Impact check:** compare the files you will touch with the LLD impact map (§10). List
+   any connected code the map missed (callers via Grep). If something high-risk was missed,
+   tell the developer before changing it.
+3. **Baseline:** run the existing tests for those components (`cmd_test_file`, or `cmd_test`
+   if scoping is not possible). Record pass/fail counts. **If the baseline is already red,
+   stop and ask.** Don't build on a red baseline.
+4. **Red:** write the tests the task lists first, named as planned (`AC-n: ...`). Run them and
+   confirm they fail for the right reason.
+5. **Green:** implement the minimum change that follows the LLD. Run the task's verify command.
+6. **Regression:** rerun the baseline tests. Any test that passed before and fails now is a
+   regression: fix it, or stop. **Never edit or delete an existing test to make it pass
+   without asking.**
+7. **Refactor:** clean up within the task's scope; rerun verify + baseline.
+8. **Lint:** run `cmd_lint` if defined.
+9. **Commit:** the task's status goes in the same commit as its code. A commit cannot
+   contain its own SHA, so the SHA is recorded right after and rides along with the next
+   commit:
+   1. `tracker.sh task <slug> <Tn> done`
+   2. `git add <task files> architectures/<slug>/tracker.md` (only this task's files; never
+      `git add -A` with unrelated changes)
+   3. `git commit -m "feat(<slug>): <Tn> <title>"` (review fix tasks:
+      `fix(<slug>): F<n> <title>`)
+   4. `tracker.sh task <slug> <Tn> done --commit $(git rev-parse --short HEAD)`. This leaves
+      `tracker.md` modified, which is expected: it is committed with the next task, or in
+      `chore(<slug>): update tracker` at the end. Don't amend.
+   A modified `tracker.md` alone does not count as a dirty tree for the next task.
+10. **Suggestions:** refactors you noticed outside the task are **logged, not done**:
+    `tracker.sh log <slug> "suggestion: <refactor> in <file> (seen during <Tn>)"`.
+11. If pausing, show what changed, the test results and the next unblocked task, and ask to
+    continue.
+
+## 4. Stop rules
+
+Stop the loop, mark the task blocked, and ask the developer when:
+
+- the verify command or tests fail **twice** after fixes, or
+- the fix would go against the LLD (different API shape, schema, state machine), or
+- the baseline was red, or a regression can't be fixed inside the task.
+
+Run `tracker.sh task <slug> <Tn> blocked --reason "<why>"` and
+`tracker.sh log <slug> "decision needed: <question>"`. **Never quietly change the design**; a
+design change goes through `/feature-change <slug>`.
+
+## 5. Finish
+
+When every task is `done`:
+
+1. Run the full suite (`cmd_test`) and coverage (`cmd_coverage`) once, then
+   `${CLAUDE_PLUGIN_ROOT}/scripts/changed-coverage.sh` and
+   `${CLAUDE_PLUGIN_ROOT}/scripts/ac-coverage.sh architectures/<slug>/brd.md`. Report each
+   result as PASS / FAIL / NOT-EVALUATED (conventions §11). A FAIL here means work is left:
+   add the missing tests before handing over to review.
+2. If green: `tracker.sh set <slug> execution done` (moves to `current_stage: review`),
+   `tracker.sh validate <slug>`, commit any tracker change as `chore(<slug>): execution done`.
+3. Next: **`/feature-review <slug>`**.
+
+If tasks remain, report progress (`tracker.sh get <slug>`) and the next unblocked task.

@@ -1,0 +1,191 @@
+# featuretale shared conventions
+
+Every featuretale skill reads this file first and follows it. The rules here apply to all
+stages. A skill's own SKILL.md adds only what is specific to that stage.
+
+`SCRIPTS` below means `${CLAUDE_PLUGIN_ROOT}/scripts`. Call scripts by their full path,
+for example `${CLAUDE_PLUGIN_ROOT}/scripts/tracker.sh get <slug>`. They are POSIX sh and
+work on macOS, Linux and Git Bash on Windows. If the shell says "permission denied", run
+the same command prefixed with `sh `.
+
+## 1. Where things live
+
+| Path (product repo) | Written by | Lives on |
+| --- | --- | --- |
+| `architectures/_project.md` | `/flow-setup` | base branch |
+| `architectures/_templates/<name>.md` | the team (optional) | base branch |
+| `architectures/_ideas/<slug>/idea.md` | `/feature-idea` (optional) | current branch; `/feature-brd` moves it to `<slug>/idea.md` |
+| `architectures/<slug>/brd.md, hld.md, lld.md, plan.md, review.md` | stage skills | `feature/<slug>` until merge |
+| `architectures/<slug>/tracker.md` | `tracker.sh` only | `feature/<slug>` until merge |
+| `architectures/small-changes/<slug>/mini-spec.md` | `/small-change` | `feature/<slug>` |
+| `architectures/bugfixes/<id>-<slug>/bugfix.md` | `/fix-bug` | `bugfix/<id>-<slug>` |
+
+**Template override.** Before filling a skill's `template.md`, check for
+`architectures/_templates/<file>` in the product repo (for example `_templates/brd.md`,
+`_templates/hld.md`, `_templates/lld.md`, `_templates/plan.md`, `_templates/review.md`,
+`_templates/mini-spec.md`, `_templates/bugfix.md`, `_templates/idea.md`). If it exists, use it instead of the
+plugin template. Keep the featuretale-required sections (Assumptions, Open questions,
+AI suggestions) even if the team template leaves them out.
+
+## 2. Feature slug
+
+- Kebab-case, 3–5 words, no ticket number: `one-to-one-voice-calling`.
+- `/feature-brd` (or `/small-change`) proposes the slug and the user confirms it.
+  After that it never changes: the folder, the branch and the tracker all depend on it.
+  Check it with `SCRIPTS/check-branch.sh --slug <slug>`.
+- Later skills take the slug as their argument. **With no argument**, run
+  `SCRIPTS/find-features.sh` and ask the user to pick from the list. If the current
+  branch is `feature/<slug>`, offer that slug first.
+- Ticket ids go in the tracker's `ticket:` field, never in the slug.
+
+## 3. tracker.md
+
+- YAML front matter (one line per stage) + a Tasks table + a Decisions & changes log.
+- **Never edit tracker.md by hand, not even with Edit or Write.** Every change goes through
+  `SCRIPTS/tracker.sh`:
+  - `tracker.sh init <slug> --owner <name> [--ticket <id>]`
+  - `tracker.sh get <slug> [field]`: `current_stage`, `<stage>` (its status), `<stage>.<key>`
+  - `tracker.sh set <slug> <stage> <status> [--by <name>] [--self] [--owner <name>] [--override "<reason>"]`
+  - `tracker.sh task <slug> <id> <status> [--title <t>] [--owner <o>] [--commit <sha>] [--reason <r>]`
+  - `tracker.sh tasks <slug> [--status <s>]`
+  - `tracker.sh log <slug> "<message>"`
+  - `tracker.sh stale <slug> --from <stage>`
+  - `tracker.sh close <slug> --by <name>`
+  - `tracker.sh validate <slug>`
+- Run `tracker.sh validate <slug>` at the end of every skill run that changed the tracker.
+  If it fails, report the error and fix the cause through `tracker.sh`.
+- Stage statuses: `not_started → draft → in_review → approved`, plus `changes_requested`
+  and `stale`. Execution: `not_started → in_progress → done`. Review: `in_progress`, then
+  `approved` (GO) or `changes_requested` (NO-GO).
+- Task statuses: `todo → in_progress → done`, plus `blocked` with a reason.
+- `tracker.sh` exit codes: `0` ok, `1` usage error, `2` gate rejected, `3` invalid tracker.
+
+## 4. Gating rules
+
+1. **Project profile.** Every skill except `/flow-setup` needs `architectures/_project.md`.
+   If it is missing, say so and ask the user to run `/flow-setup` first. Stop.
+   If it exists, run `SCRIPTS/profile-check.sh`. Show any `WARN:` lines to the user (stale
+   commands, version drift, missing keys) and suggest `/flow-setup --refresh`. Warnings
+   don't block the stage, but a missing key means the gate that needs it reports
+   NOT-EVALUATED (§11).
+2. **Previous stage.** A stage starts only when the stage before it is `approved`
+   (execution needs plan `approved`; review needs execution `done`). Check with
+   `tracker.sh get <slug>`. If it is not, say exactly what is missing and stop.
+3. **Override.** The developer may type `override` to continue anyway. Ask for a one-line
+   reason, then pass it as `--override "<reason>"` on the next `tracker.sh set`. tracker.sh
+   writes the override to the log. Never override on your own initiative.
+4. **Stale.** If the stage you are about to run, or one it depends on, is `stale`, tell the
+   user which upstream doc changed (from the tracker log) and that the stale stage must be
+   re-confirmed first.
+5. **Approved docs are read-only.** Once a stage is `approved`, do not edit its doc. Changes
+   go through `/feature-change <slug>`, which reopens the stage and marks later ones stale.
+6. **Branch.** Feature docs and code live on `feature/<slug>`. If the current branch is
+   different, offer to switch (`git switch feature/<slug>`), only after a yes and never
+   with uncommitted changes (`SCRIPTS/check-branch.sh --clean`).
+
+## 5. Interview protocol (every stage)
+
+1. **Read before asking.** Load the earlier stage docs, `_project.md` and the relevant code
+   first. Never ask something the repo or the earlier docs already answer. Tell the user
+   what you found instead ("From hld.md: WebSocket signalling, Redis for call state").
+2. **Ask in rounds.** Ask up to 4 questions per round, each with 2–4 suggested answers,
+   most important first. Required questions (★ in the skill's `questions.md`) come first.
+   Use the structured question tool when available (AskUserQuestion in Claude Code);
+   otherwise ask in plain text. Stop when every required field is filled. A stage should
+   take 3 rounds at most.
+3. **Skip.** Non-★ questions can be answered "skip".
+4. **Show assumptions.** Anything the user did not answer goes into the doc's
+   **Assumptions** list (for the user to confirm) or **Open questions** (for the owner).
+   Never write an unanswered field as fact. Never invent requirements, numbers, names,
+   vendors or dates.
+5. **Draft, then confirm.** Write the draft, show a short summary (5–10 lines), then ask
+   for approval or changes.
+6. **One owner per stage.** If the person running the skill is not the decision owner
+   (BRD: product owner; HLD: tech lead; LLD: developer with tech-lead review), ask for the
+   owner's name, record it with `--owner`, and put questions only the owner can answer
+   under Open questions addressed to them.
+
+## 6. AI suggestions (every stage)
+
+After drafting, add an **AI suggestions** section at the end of the doc with 3–7 concrete
+ideas for improving the feature. Use this table:
+
+| # | Suggestion | Type | Cost | Decision |
+| --- | --- | --- | --- | --- |
+| S1 | Add a "missed call" push notification story | scope | S | accept |
+
+- **Type:** one of `scope`, `quality`, `risk`, `security`, `performance`, `ux`,
+  `observability`, `simplification`, `process`.
+- **Cost:** `S` (hours), `M` (a day or two), `L` (more).
+- **Decision:** ask the user to mark each one `accept`, `reject` or `later`. Leave the column
+  `pending` until they answer. Never decide for them.
+- Fold every `accept` into the body of the doc before asking for approval. `later` items
+  stay in the table as follow-ups.
+- What each stage looks for is listed in that stage's SKILL.md.
+
+## 7. Approval and hand-off
+
+1. Ask exactly: **"Approve this <stage> as final? (yes / changes)"**.
+2. A person approves. The agent never approves its own work and never answers this
+   question itself. Record the approver's name with `--by "<name>"`.
+3. If the approver is also the author (a solo developer acting as owner), add `--self`.
+4. On "changes": apply them, re-summarise, ask again. Keep the stage `in_review` meanwhile.
+5. After approval: `tracker.sh set <slug> <stage> approved --by "<name>"`, then
+   `tracker.sh validate <slug>`, then commit the stage doc and tracker together on the
+   feature branch (`docs(<slug>): <stage> approved`), then name the next command.
+6. Approval in chat is recorded, not verified. The PR/MR approval stays the binding
+   sign-off.
+
+## 8. Git host wording
+
+Run `SCRIPTS/git-host.sh info` once per skill run. Say **PR** and use `gh` on GitHub;
+say **MR** and use `glab` on GitLab. Use the `base` value as the default base branch.
+featuretale never pushes, and never opens a PR/MR by itself: it prints the command
+(`git-host.sh pr-command`) and the developer runs it.
+
+## 9. Commits
+
+- Stage docs: `docs(<slug>): <stage> <draft|approved>` (doc + tracker in one commit).
+- Build tasks: `feat(<slug>): <task-id> <title>` (code + tests + tracker update in one
+  commit, so tracker.md rarely conflicts between developers).
+- Review fixes: `fix(<slug>): <task-id> <title>`.
+- Bug fixes: `fix(<id>): <title>`.
+- If `_project.md` defines a different commit convention, use that.
+- Never `git push`, never force anything, never rewrite history, never skip hooks.
+
+## 10. Tests and coverage
+
+- Commands come from `_project.md` (`cmd_test`, `cmd_test_file`, `cmd_lint`,
+  `cmd_coverage`). Never guess them; if missing, ask and offer to update `_project.md`.
+- Placeholders in commands (`<path>`, `<files>`) must be substituted with real paths before
+  running. Never run a command with a literal `<...>` in it.
+- Every BRD acceptance criterion gets at least one test whose name starts with its id, for
+  example `AC-3: missed call shows notification`, **at the level `ac_test_level` in
+  `_project.md` sets** (`e2e`, `integration` or `unit-mocked`). That level is a per-repo
+  fact `/flow-setup` establishes from the repo, not a choice made per feature. If the key
+  is missing, the AC gate reports NOT-EVALUATED with "no ac_test_level in profile".
+- Check AC tests with `SCRIPTS/ac-coverage.sh <brd.md|mini-spec.md>` (bug fixes:
+  `--bug <id>`). It proves the named tests exist; the test run proves they pass.
+- Check changed-line coverage with `SCRIPTS/changed-coverage.sh` after running
+  `cmd_coverage`. It reads `coverage_detail` (lcov) and `gate_changed_line_coverage` from
+  the profile. Never estimate coverage by reading code or from per-file totals.
+- Coverage gates come from `_project.md` (`gate_ac_tested`, `gate_changed_line_coverage`).
+  Defaults: 100% of AC tested, ≥ 90% line coverage on changed code.
+- Never edit or delete an existing test just to make it pass without asking the developer.
+
+## 11. Check results: PASS, FAIL, NOT-EVALUATED
+
+Every mechanical check has exactly three outcomes, and they are never merged:
+
+| Result | Meaning |
+| --- | --- |
+| **PASS** | The check ran against real evidence and met its threshold. |
+| **FAIL** | The check ran and did not meet its threshold. |
+| **NOT-EVALUATED** | The check could not run: no evidence source, missing profile key, the doc it compares against defines nothing (e.g. the HLD names no metrics, so "observability matches the HLD" can't be checked), or the tool can't produce the data. Always with a one-line reason. |
+
+- A check that cannot fail is NOT-EVALUATED, not PASS. Silence must never read as approval.
+- The scripts print `result=PASS|FAIL|NOT-EVALUATED` and exit `0`, `1` or `2`. Copy that
+  result; don't reinterpret it.
+- FAIL on a gate is a Blocker. NOT-EVALUATED is not a Blocker, but it is listed with its
+  reason in `review.md` and in the verdict line, and the person signing off must
+  acknowledge each one by name (§7). The acknowledgement is logged in the tracker.

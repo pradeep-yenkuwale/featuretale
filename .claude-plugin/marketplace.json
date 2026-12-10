@@ -1,0 +1,17 @@
+{
+  "name": "featuretale",
+  "description": "featuretale: gated, test-first feature delivery for Claude Code.",
+  "owner": {
+    "name": "Pradeep Yenkuwale",
+    "url": "https://github.com/pradeep-yenkuwale"
+  },
+  "plugins": [
+    {
+      "name": "featuretale",
+      "source": "./plugins/featuretale",
+      "description": "Feature delivery flow: idea → BRD → HLD → LLD → plan → test-first build → review, plus small changes and bug fixes",
+      "category": "development",
+      "tags": ["workflow", "design-docs", "tdd", "code-review", "github", "gitlab"]
+    }
+  ]
+}

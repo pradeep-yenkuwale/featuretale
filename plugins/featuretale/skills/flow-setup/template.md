@@ -1,0 +1,97 @@
+---
+# featuretale project profile. Scripts read the keys in this front matter; keep one key per line.
+featuretale_version: 0.1.0
+updated: {{date}}
+base_branch: main
+git_host: {{github|gitlab}}
+remote: {{origin url}}
+default_branch_prefix: feature/
+commit_convention: "feat(<slug>): <task-id> <title>"
+# Commands. Leave a value empty ("") if the repo has no such command; never guess.
+# <path> and <files> are placeholders the skills substitute; never run them literally.
+cmd_install: "{{e.g. npm ci}}"
+cmd_build: "{{e.g. npm run build}}"
+cmd_test: "{{e.g. npm test}}"
+cmd_test_file: "{{e.g. npx jest <path>}}"
+cmd_lint: "{{e.g. npm run lint}}"
+# Coverage must produce PER-LINE data in lcov format, or the changed-line gate can't be measured.
+#   jest:    npx jest --coverage --coverageReporters=lcov --coverageReporters=text-summary
+#   vitest:  npx vitest run --coverage --coverage.reporter=lcov
+#   c8:      npx c8 --reporter=lcov npm test
+#   pytest:  pytest --cov --cov-report=lcov:coverage/lcov.info
+#   flutter: flutter test --coverage            (writes coverage/lcov.info)
+#   go:      go test -coverprofile=c.out ./... && gcov2lcov -infile=c.out -outfile=coverage/lcov.info
+cmd_coverage: "{{e.g. npx jest --coverage --coverageReporters=lcov --coverageReporters=text-summary}}"
+coverage_format: lcov
+coverage_detail: "{{e.g. coverage/lcov.info; empty if per-line coverage is not available}}"
+coverage_verified: "{{yes | no: reason}}"
+# Which tests count as evidence for a BRD acceptance criterion in THIS repo:
+#   e2e          tests drive the running app (HTTP/UI) end to end
+#   integration  tests use real collaborators (DB, queue) via test containers or a test env
+#   unit-mocked  unit tests with collaborators mocked (repos that can't run integration tests)
+ac_test_level: {{e2e | integration | unit-mocked}}
+ac_test_level_evidence: "{{why this level: e.g. 'test/ e2e needs a running app; unit specs must not reach DB/Redis/Kafka (CLAUDE.md)'}}"
+# Optional: space-separated folders that hold tests (default: detected by name)
+test_paths: ""
+# Gates used by /feature-review
+gate_ac_tested: 100
+gate_changed_line_coverage: 90
+---
+
+# Project profile: {{repo name}}
+
+> Written by `/flow-setup` on {{date}}. Every featuretale skill reads this file first.
+> Re-run `/flow-setup` after big changes (new service, new test runner, new base branch).
+
+## Stack
+
+| Area | Value | Evidence |
+| --- | --- | --- |
+| Languages | {{e.g. TypeScript 5.4}} | {{package.json}} |
+| Frameworks | {{e.g. NestJS 10, Flutter 3.22}} | {{file}} |
+| Package manager | {{npm / pnpm / pub / go mod}} | {{lockfile}} |
+| Test runner | {{jest / pytest / flutter test}} | {{config file}} |
+| Coverage tool | {{jest --coverage / pytest-cov / go test -cover}} | {{config}} |
+| Lint / format | {{eslint + prettier}} | {{config}} |
+| CI | {{.gitlab-ci.yml / .github/workflows}} | {{file}} |
+
+## Commands
+
+| Purpose | Command | Verified |
+| --- | --- | --- |
+| Install | `{{cmd_install}}` | {{yes / not run / failed: reason}} |
+| Build | `{{cmd_build}}` | |
+| Test (all) | `{{cmd_test}}` | |
+| Test (one file) | `{{cmd_test_file}}` | |
+| Lint | `{{cmd_lint}}` | |
+| Coverage | `{{cmd_coverage}}` | |
+
+## Git
+
+- Host: {{GitHub / GitLab}}. Use **{{PR / MR}}** and `{{gh / glab}}`.
+- Base branch: `{{main}}`. Feature branches: `feature/<slug>`. Bug fixes: `bugfix/<id>-<slug>`.
+- Commit convention: {{convention}}.
+
+## Layout and main modules
+
+| Module / folder | Purpose | Tests live in |
+| --- | --- | --- |
+| {{src/auth}} | {{authentication, JWT}} | {{test/auth}} |
+
+## Conventions found in the code
+
+- {{e.g. DTO validation with class-validator; repositories in common/services}}
+- {{e.g. one module per bounded context; events over Kafka}}
+
+## Coverage gates
+
+- Acceptance criteria tested: **{{100}}%**. Every AC needs a test named `AC-<n>: ...` at
+  level **{{ac_test_level}}** ({{evidence}}).
+- Line coverage on changed code: **≥ {{90}}%**, measured by `changed-coverage.sh` from
+  `{{coverage_detail}}` ({{lcov}}). Verified: {{yes / no: reason}}.
+  If per-line coverage is not available, this gate reports **NOT-EVALUATED** in every review
+  until it is. It is never silently passed.
+
+## Assumptions and open questions
+
+- {{anything flow-setup could not detect and the user skipped}}

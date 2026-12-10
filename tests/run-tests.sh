@@ -1,0 +1,266 @@
+#!/usr/bin/env sh
+# Script test suite for the featuretale plugin: tracker.sh, check-branch.sh, git-host.sh,
+# find-features.sh. Runs in a temp directory; needs only git, sh and awk.
+#
+#   sh tests/run-tests.sh
+
+set -u
+
+HERE=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+S="$HERE/../plugins/featuretale/scripts"
+WORK=$(mktemp -d 2>/dev/null || { d="${TMPDIR:-/tmp}/featuretale-tests.$$"; mkdir -p "$d"; printf '%s' "$d"; })
+trap 'rm -rf "$WORK"' EXIT INT TERM
+
+pass=0; fail=0
+ok()   { pass=$((pass + 1)); printf '  ok   %s\n' "$1"; }
+bad()  { fail=$((fail + 1)); printf '  FAIL %s\n' "$1"; [ -n "${2:-}" ] && printf '       %s\n' "$2"; }
+# expect_rc <expected rc> <name> <command...>
+expect_rc() {
+  want=$1; name=$2; shift 2
+  out=$("$@" 2>&1); rc=$?
+  if [ "$rc" = "$want" ]; then ok "$name"; else bad "$name" "rc=$rc (want $want): $out"; fi
+}
+# expect_eq <expected> <actual> <name>
+expect_eq() { if [ "$1" = "$2" ]; then ok "$3"; else bad "$3" "want '$1', got '$2'"; fi; }
+
+T() { sh "$S/tracker.sh" "$@"; }
+
+new_repo() { # new_repo <dir> <remote-url>
+  mkdir -p "$1" && cd "$1" || exit 1
+  git init -q -b main 2>/dev/null || { git init -q && git checkout -q -b main; }
+  git config user.email test@example.com; git config user.name test; git config core.autocrlf false
+  echo "app" > README.md; git add . && git commit -qm init
+  [ -n "${2:-}" ] && git remote add origin "$2"
+  return 0
+}
+
+export FEATURETALE_TODAY=2026-12-09
+
+echo "tracker.sh"
+new_repo "$WORK/product" https://gitlab.com/example/app.git
+export FEATURETALE_REPO_ROOT="$WORK/product"
+F=one-to-one-voice-calling
+
+expect_rc 0 "init creates tracker" T init "$F" --owner "@priya" --ticket ZY-1
+expect_rc 1 "init refuses to overwrite" T init "$F" --owner "@priya"
+expect_rc 1 "init rejects bad slug" T init "Bad_Slug" --owner x
+expect_eq "brd" "$(T get $F current_stage)" "starts at brd"
+expect_eq "draft" "$(T get $F brd)" "brd starts as draft"
+expect_eq "ZY-1" "$(T get $F ticket)" "ticket recorded"
+expect_rc 0 "fresh tracker validates" T validate "$F"
+
+expect_rc 2 "hld gated on brd" T set "$F" hld draft
+expect_rc 1 "approval needs --by" T set "$F" brd approved
+expect_rc 1 "invalid status rejected" T set "$F" brd done
+expect_rc 1 "unknown stage rejected" T set "$F" qa draft
+expect_rc 0 "brd self-approved" T set "$F" brd approved --by "@priya" --self
+expect_eq "true" "$(T get $F brd.self_approved)" "self-approval recorded"
+expect_eq "hld" "$(T get $F current_stage)" "current_stage advances to hld"
+expect_rc 2 "cannot approve a not_started stage" T set "$F" hld approved --by "@ravi"
+expect_rc 0 "hld draft" T set "$F" hld draft --owner "@arun"
+expect_eq "@arun" "$(T get $F hld.owner)" "stage owner recorded"
+expect_rc 0 "hld approved" T set "$F" hld approved --by "@ravi"
+expect_rc 0 "lld override is allowed and logged" T set "$F" plan draft --override "spike: plan in parallel"
+grep -q "OVERRIDE set plan=draft while lld=not_started" "$WORK/product/architectures/$F/tracker.md" \
+  && ok "override written to log" || bad "override written to log"
+expect_rc 0 "validate accepts logged override" T validate "$F"
+expect_rc 0 "lld draft" T set "$F" lld draft
+expect_rc 0 "lld approved" T set "$F" lld approved --by "@meena"
+
+expect_rc 0 "task add" T task "$F" T1 todo --title "Signalling | call model" --owner "@arun"
+expect_rc 0 "task add 2" T task "$F" T2 todo --title "TURN config"
+expect_rc 1 "unknown task without title" T task "$F" T9 todo
+expect_rc 2 "task start gated on plan" T task "$F" T1 in_progress
+expect_rc 0 "plan approved" T set "$F" plan approved --by "@ravi"
+expect_eq "execution" "$(T get $F current_stage)" "current_stage execution"
+expect_rc 1 "blocked needs reason" T task "$F" T2 blocked
+expect_rc 1 "bad sha rejected" T task "$F" T1 done --commit "not-a-sha"
+expect_rc 0 "task done with commit" T task "$F" T1 done --commit a1b2c3d
+expect_rc 0 "task blocked with reason" T task "$F" T2 blocked --reason "waiting on infra creds"
+expect_eq "1" "$(T get $F execution.tasks_done)" "tasks_done counted"
+expect_eq "2" "$(T get $F execution.tasks_total)" "tasks_total counted"
+expect_eq "in_progress" "$(T get $F execution)" "execution in_progress after first task"
+expect_eq "T2" "$(T tasks $F --status blocked | cut -f1)" "tasks --status filter"
+expect_eq "Signalling / call model" "$(T tasks $F | head -n 1 | cut -f2)" "pipe in title escaped"
+expect_rc 0 "validate mid-execution" T validate "$F"
+expect_rc 2 "review gated on execution done" T set "$F" review in_progress
+expect_rc 0 "task done clears reason" T task "$F" T2 done --commit b2c3d4e
+expect_eq "" "$(T tasks $F | awk -F '\t' '$1 == "T2" { print $6 }')" "blocked reason cleared on done"
+expect_rc 0 "execution done" T set "$F" execution done
+expect_eq "review" "$(T get $F current_stage)" "current_stage review"
+expect_rc 0 "review in progress" T set "$F" review in_progress
+expect_rc 0 "review NO-GO" T set "$F" review changes_requested --by "@dev"
+expect_eq "execution" "$(T get $F current_stage)" "NO-GO returns to execution"
+expect_eq "in_progress" "$(T get $F execution)" "execution reopened"
+expect_rc 0 "fix task added" T task "$F" F1 todo --title "Fix missing AC-3 test"
+expect_rc 0 "validate after NO-GO" T validate "$F"
+expect_rc 0 "fix task done" T task "$F" F1 done --commit c3d4e5f
+expect_rc 0 "execution done again" T set "$F" execution done
+expect_rc 0 "review GO" T set "$F" review approved --by "@dev"
+expect_rc 0 "close" T close "$F" --by "@dev"
+expect_eq "done" "$(T get $F current_stage)" "closed"
+expect_rc 0 "validate closed feature" T validate "$F"
+
+echo "tracker.sh: change control"
+G=missed-call-push-notification
+T init "$G" --owner "@po" >/dev/null
+T set "$G" brd approved --by "@po" >/dev/null 2>&1 || true
+T set "$G" brd in_review >/dev/null; T set "$G" brd approved --by "@po" >/dev/null
+T set "$G" hld draft >/dev/null; T set "$G" hld approved --by "@tl" >/dev/null
+T set "$G" lld draft >/dev/null; T set "$G" lld approved --by "@dev" >/dev/null
+expect_rc 0 "reopen hld" T set "$G" hld in_review
+expect_eq "hld" "$(T get $G current_stage)" "reopen moves current_stage back"
+expect_rc 0 "stale from hld" T stale "$G" --from hld
+expect_eq "stale" "$(T get $G lld)" "lld marked stale"
+expect_eq "not_started" "$(T get $G plan)" "not_started stages stay"
+expect_rc 2 "plan gated while lld stale" T set "$G" plan draft
+expect_rc 0 "hld re-approved" T set "$G" hld approved --by "@tl"
+expect_rc 0 "lld re-confirmed from stale" T set "$G" lld approved --by "@dev"
+expect_rc 0 "validate after change control" T validate "$G"
+
+echo "tracker.sh: validation"
+H=broken-tracker-example
+T init "$H" --owner x >/dev/null
+f="$WORK/product/architectures/$H/tracker.md"
+sed 's/  hld: { status: not_started/  hld: { status: approved/' "$f" > "$f.x" && mv "$f.x" "$f"
+expect_rc 3 "validate catches approval without approver / out-of-order" T validate "$H"
+T init crlf-line-endings-check --owner x >/dev/null
+c="$WORK/product/architectures/crlf-line-endings-check/tracker.md"
+sed 's/$/\r/' "$c" > "$c.x" && mv "$c.x" "$c"
+expect_eq "brd" "$(T get crlf-line-endings-check current_stage)" "reads CRLF trackers"
+expect_rc 0 "writes to CRLF trackers" T set crlf-line-endings-check brd approved --by x
+expect_rc 0 "CRLF tracker validates" T validate crlf-line-endings-check
+expect_eq "brd" "$(sed -n '1,30p' "$WORK/product/architectures/$H/tracker.md" | T get - current_stage)" "get from stdin"
+
+echo "check-branch.sh"
+CB() { sh "$S/check-branch.sh" "$@"; }
+expect_eq "$(printf 'feature\tone-to-one-voice-calling')" "$(CB feature/one-to-one-voice-calling)" "parses feature branch"
+expect_eq "$(printf 'bugfix\tPROJ-123\tcall-drops-on-wifi')" "$(CB bugfix/PROJ-123-call-drops-on-wifi)" "parses bugfix with ticket key"
+expect_eq "$(printf 'bugfix\t42\tlogin-loop')" "$(CB bugfix/42-login-loop)" "parses bugfix with number"
+expect_rc 1 "rejects main" CB main
+expect_rc 1 "rejects feature/Bad_Name" CB feature/Bad_Name
+expect_rc 0 "slug ok" CB --slug one-to-one-voice-calling
+expect_rc 1 "slug too short" CB --slug calls
+expect_rc 1 "slug too long" CB --slug a-b-c-d-e-f
+expect_rc 1 "slug with ticket number" CB --slug zy-1234-voice-calls
+expect_rc 0 "bugfix slug 2 words" CB --slug login-loop --kind bugfix
+
+echo "git-host.sh"
+cd "$WORK/product" || exit 1
+expect_eq gitlab "$(sh "$S/git-host.sh" host)" "gitlab detected"
+expect_eq MR "$(sh "$S/git-host.sh" term)" "gitlab says MR"
+expect_eq glab "$(sh "$S/git-host.sh" cli)" "gitlab uses glab"
+git remote set-url origin git@github.com:example/app.git
+expect_eq github "$(sh "$S/git-host.sh" host)" "github detected"
+expect_eq PR "$(sh "$S/git-host.sh" term)" "github says PR"
+mkdir -p architectures && printf -- '---\nbase_branch: develop\ngit_host: gitlab\n---\n' > architectures/_project.md
+expect_eq gitlab "$(sh "$S/git-host.sh" host)" "_project.md git_host wins"
+expect_eq develop "$(sh "$S/git-host.sh" base)" "_project.md base_branch"
+case "$(sh "$S/git-host.sh" pr-command 'feat: x' body.md)" in
+  "glab mr create --target-branch 'develop'"*) ok "pr-command prints glab command" ;;
+  *) bad "pr-command prints glab command" ;;
+esac
+
+echo "find-features.sh"
+unset FEATURETALE_REPO_ROOT
+new_repo "$WORK/origin" ""
+git switch -qc feature/remote-only-feature-x
+FEATURETALE_REPO_ROOT="$WORK/origin" T init remote-only-feature-x --owner r >/dev/null
+git add . && git commit -qm "docs" && git switch -q main
+new_repo "$WORK/clone" ""
+git remote add origin "$WORK/origin" && git fetch -q origin
+git switch -qc feature/local-planned-feature
+FEATURETALE_REPO_ROOT="$WORK/clone" T init local-planned-feature --owner l >/dev/null
+for st in brd hld lld; do
+  FEATURETALE_REPO_ROOT="$WORK/clone" T set local-planned-feature $st in_review >/dev/null
+  FEATURETALE_REPO_ROOT="$WORK/clone" T set local-planned-feature $st approved --by x >/dev/null
+done
+FEATURETALE_REPO_ROOT="$WORK/clone" T set local-planned-feature plan draft >/dev/null
+FEATURETALE_REPO_ROOT="$WORK/clone" T set local-planned-feature plan approved --by x >/dev/null
+git add . && git commit -qm "docs" && git switch -q main
+out=$(sh "$S/find-features.sh" --format tsv)
+printf '%s\n' "$out" | grep -q "^local-planned-feature	feature/local-planned-feature	local	feature	execution	approved" \
+  && ok "finds local feature branch" || bad "finds local feature branch" "$out"
+printf '%s\n' "$out" | grep -q "^remote-only-feature-x	feature/remote-only-feature-x	remote:origin	feature	brd" \
+  && ok "finds remote-only feature branch" || bad "finds remote-only feature branch" "$out"
+planned=$(sh "$S/find-features.sh" --planned --format tsv | cut -f1)
+expect_eq "local-planned-feature" "$planned" "--planned filters to approved plans"
+git switch -q feature/local-planned-feature
+FEATURETALE_REPO_ROOT="$WORK/clone" T task local-planned-feature T1 in_progress --title "uncommitted" >/dev/null
+expect_eq "0/1" "$(sh "$S/find-features.sh" --slug local-planned-feature --format tsv | cut -f7)" "reads working tree on current branch"
+
+echo "changed-coverage.sh"
+CC() { sh "$S/changed-coverage.sh" "$@"; }
+new_repo "$WORK/cov" ""
+mkdir -p src architectures
+printf 'line1\nline2\nline3\n' > src/a.js
+git add . && git commit -qm base
+git switch -qc feature/coverage-check-example
+printf 'line1\nline2\nline3\nnew4\nnew5\nnew6\nnew7\n// comment8\n' > src/a.js
+printf 'x\n' > src/untested.js
+printf 'doc\n' > architectures/notes.md
+git add . && git commit -qm change
+mkdir -p coverage
+# new lines 4..8: 4,5,6 hit; 7 missed; 8 has no DA (comment). Windows-style absolute SF path.
+root_win=$(git rev-parse --show-toplevel | sed 's#/#\\#g')
+printf 'TN:\nSF:%s\\src\\a.js\nDA:1,1\nDA:4,3\nDA:5,1\nDA:6,2\nDA:7,0\nend_of_record\n' "$root_win" > coverage/lcov.info
+printf -- '---\nbase_branch: main\ngate_changed_line_coverage: 70\ncoverage_detail: "coverage/lcov.info"\nac_test_level: integration\n---\n' > architectures/_project.md
+out=$(CC); rc=$?
+expect_eq 0 "$rc" "coverage PASS exits 0"
+expect_eq "result=PASS" "$(printf '%s\n' "$out" | sed -n 1p)" "coverage PASS from profile gate"
+expect_eq "pct=75.0" "$(printf '%s\n' "$out" | grep '^pct=')" "3 of 4 executable changed lines"
+expect_eq "unmeasured=src/untested.js" "$(printf '%s\n' "$out" | grep '^unmeasured=')" "unmeasured lists source only"
+expect_rc 1 "coverage FAIL below --gate" CC --gate 90
+expect_rc 2 "no lcov is NOT-EVALUATED" CC --lcov coverage/missing.info
+printf 'TN:\nSF:src/a.js\nend_of_record\n' > coverage/summary-only.info
+expect_rc 2 "lcov without DA is NOT-EVALUATED" CC --lcov coverage/summary-only.info
+printf 'TN:\nSF:src/a.js\nDA:1,1\nDA:2,1\nend_of_record\n' > coverage/rel.info
+expect_rc 2 "no executable changed lines is NOT-EVALUATED" CC --lcov coverage/rel.info
+printf 'TN:\nSF:src/a.js\nDA:4,1\nDA:5,1\nDA:6,1\nDA:7,1\nend_of_record\n' > coverage/rel2.info
+expect_eq "result=PASS" "$(CC --lcov coverage/rel2.info --gate 100 | sed -n 1p)" "relative SF paths match"
+printf 'z\n' >> src/a.js
+expect_eq "total=4" "$(CC --lcov coverage/rel2.info | grep '^total=')" "committed diff ignores worktree"
+expect_eq "total=4" "$(CC --lcov coverage/rel2.info --worktree | grep '^total=')" "worktree adds only instrumented lines"
+git checkout -q -- src/a.js
+
+echo "ac-coverage.sh"
+AC() { sh "$S/ac-coverage.sh" "$@"; }
+mkdir -p test
+printf '**AC-1:** a\n**AC-2:** b\nSee AC-10 in table\n**AC-10:** c\n' > architectures/brd.md
+printf "test('AC-1: does a', () => {})\ntest('AC-10: does c', () => {})\n" > test/a.test.js
+printf "// AC-2: mentioned outside a test file\n" > src/notes.js
+out=$(AC architectures/brd.md); rc=$?
+expect_eq 1 "$rc" "missing AC exits 1"
+expect_eq "missing=AC-2" "$(printf '%s\n' "$out" | grep '^missing=')" "AC-2 missing (non-test file ignored)"
+expect_eq "level=integration" "$(printf '%s\n' "$out" | grep '^level=')" "reports ac_test_level"
+expect_eq "AC-10	found	test/a.test.js:2" "$(printf '%s\n' "$out" | grep '^AC-10')" "AC-10 not confused with AC-1"
+printf "it('AC-2: does b')\n" > test/new_untracked.spec.js
+expect_rc 0 "untracked test files count" AC architectures/brd.md
+printf 'no criteria here\n' > architectures/empty.md
+expect_rc 2 "spec without ACs is NOT-EVALUATED" AC architectures/empty.md
+expect_rc 1 "bug test missing" AC --bug PROJ-7
+printf "test('BUG-PROJ-7: repro', () => {})\n" > test/bug.test.js
+expect_rc 0 "bug test found" AC --bug PROJ-7
+
+echo "profile-check.sh"
+PC() { sh "$S/profile-check.sh"; }
+ver=$(sed -n 's/.*"version"[ \t]*:[ \t]*"\([^"]*\)".*/\1/p' "$S/../.claude-plugin/plugin.json" | head -n 1)
+git add -A && git commit -qm wip
+printf -- '---\nfeaturetale_version: %s\nupdated: 2999-01-01\ncoverage_detail: ""\nac_test_level: integration\n---\n' "$ver" > architectures/_project.md
+expect_rc 0 "current profile is OK" PC
+printf -- '---\nfeaturetale_version: 0.0.1\nupdated: 2999-01-01\ncoverage_detail: ""\nac_test_level: integration\n---\n' > architectures/_project.md
+PC | grep -q "installed plugin is $ver" && ok "version drift warned" || bad "version drift warned"
+printf -- '---\nfeaturetale_version: %s\nupdated: 2999-01-01\n---\n' "$ver" > architectures/_project.md
+expect_eq 2 "$(PC | grep -c 'profile is out of date')" "missing keys warned"
+printf -- '---\nfeaturetale_version: %s\nupdated: 2000-01-01\ncoverage_detail: ""\nac_test_level: integration\n---\n' "$ver" > architectures/_project.md
+printf '{}\n' > package.json && git add package.json && git commit -qm "add package.json"
+PC | grep -q "build/test/CI files changed" && ok "stale profile warned" || bad "stale profile warned"
+printf -- '---\nfeaturetale_version: %s\nupdated: 2999-01-01\ncoverage_detail: "{{x}}"\nac_test_level: sometimes\n---\n' "$ver" > architectures/_project.md
+out=$(PC)
+printf '%s\n' "$out" | grep -q placeholders && ok "placeholders warned" || bad "placeholders warned"
+printf '%s\n' "$out" | grep -q "ac_test_level 'sometimes'" && ok "bad ac_test_level warned" || bad "bad ac_test_level warned"
+rm architectures/_project.md
+expect_rc 2 "missing profile exits 2" PC
+
+printf '\n%s passed, %s failed\n' "$pass" "$fail"
+[ "$fail" = 0 ]

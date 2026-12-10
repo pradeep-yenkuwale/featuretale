@@ -1,0 +1,13 @@
+{
+  "name": "featuretale-fixture-calls",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tiny sample app used to test the featuretale plugin end to end. No dependencies; Node 20+.",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node --test test/",
+    "test:file": "node --test",
+    "lint": "node scripts/lint.js",
+    "coverage": "node --test --experimental-test-coverage test/"
+  }
+}

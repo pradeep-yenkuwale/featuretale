@@ -1,0 +1,72 @@
+# Review checklist
+
+Used by the `feature-reviewer` subagent and `/feature-review`. Check each item against the
+diff (`git diff <base>...HEAD`) and the spec docs. Every finding needs `file:line`, what is
+wrong, and the fix. Severity:
+
+- **Blocker:** must be fixed before the PR/MR. Wrong behaviour, missing AC test, failing tests,
+  coverage below gate, security hole, data loss risk, irreversible migration, design deviation
+  that is not logged.
+- **Major:** should be fixed before merge; a reviewer would likely reject the PR/MR without it.
+- **Minor:** style, naming, small clarity improvements.
+
+Each item below is **PASS**, **FAIL** or **NOT-EVALUATED**. An item whose reference
+defines nothing (e.g. the HLD names no metrics, there are no migrations, the spec has no ACs)
+is **NOT-EVALUATED with that reason**. It does not pass by default. FAIL on a gate item is
+a Blocker.
+
+## 1. Completeness
+
+- [ ] Every plan task (or spec task) is `done` and has a commit in `<base>..HEAD`.
+- [ ] Every BRD story is implemented; nothing out of scope was added.
+- [ ] Every `AC-n` maps to at least one passing test named `AC-n: ...` at the level
+      `ac_test_level` in `_project.md` (`e2e`, `integration` or `unit-mocked`); bug fixes: a
+      `BUG-<id>: ...` reproduction test. Evidence: `ac-coverage.sh` + the test run.
+
+## 2. Design conformance (feature)
+
+- [ ] API shapes, status codes and error codes match `lld.md` §API specs and §error matrix.
+- [ ] Schema and migrations match `lld.md` §data model; each migration has a rollback.
+- [ ] State machine transitions match `lld.md` §states.
+- [ ] Every deviation from the LLD is recorded in the tracker's Decisions & changes log
+      (an unlogged deviation is a Blocker).
+- [ ] Security, error handling, performance hot spots and observability match what `hld.md`
+      defines (auth checks, PII handling, metrics/logs/alerts named in the HLD). Each part the
+      HLD leaves empty is NOT-EVALUATED ("HLD defines no alerts"), not PASS.
+
+## 3. Correctness and robustness
+
+- [ ] Edge cases from the BRD and LLD (empty, error, offline, timeout, concurrent) are handled.
+- [ ] Idempotency and race conditions handled as designed.
+- [ ] Errors are not swallowed; user-facing errors are clear; logs have no secrets or PII.
+- [ ] Resource cleanup (connections, listeners, timers, files).
+
+## 4. Tests and coverage
+
+- [ ] Full test suite and lint pass.
+- [ ] No previously passing test now fails; no existing test was weakened or deleted without
+      a logged reason.
+- [ ] Changed-line coverage ≥ `gate_changed_line_coverage` in `_project.md`, as reported by
+      `changed-coverage.sh` (PASS / FAIL / NOT-EVALUATED; never an estimate).
+- [ ] Tests assert behaviour, not implementation details; no sleeps/flaky timing.
+- [ ] Impact-map items: each has passing tests after the change (tick per item in review.md).
+
+## 5. Hygiene
+
+- [ ] No secrets, keys, tokens or credentials.
+- [ ] No debug output, leftover `TODO`/`FIXME`, commented-out code.
+- [ ] No unrelated changes (formatting churn, other features).
+- [ ] Commit messages follow the convention (`feat(<slug>): <Tn> <title>` or `_project.md`).
+- [ ] Config and feature flags have the defaults the LLD specifies.
+
+## 6. Small change / bug fix
+
+- [ ] Small change: matches `mini-spec.md` (problem, AC, impact map, tasks), nothing more.
+- [ ] Small change with an API or data change: method, path, auth, request, responses and
+      error codes match the mini-spec **Contract**; a migration has a rollback.
+- [ ] Small change: each **Concerns** row holds in the diff (authorization enforced,
+      validation, no-op behaviour, side effects, audit, observability, compatibility).
+      A row marked `n/a — <why>` is NOT-EVALUATED with that reason. An API or data change
+      with no Contract or Concerns section is a Major finding.
+- [ ] Bug fix: a test reproduces the bug and failed before the fix; root cause in `bugfix.md`
+      matches the change; regression check recorded; no unrelated refactors.
