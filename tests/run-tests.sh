@@ -365,9 +365,49 @@ printf -- '---\nbase_branch: main\ncomplexity_max: 5\ncmd_complexity: "sh tools/
 expect_rc 0 "complexity_match ignores unrelated lint errors" CC complexity
 echo 'echo "src/a.js:1:1: fn has a complexity of 7 [Error/complexity]"; exit 1' > tools/lint.sh
 expect_rc 1 "complexity_match keeps complexity findings" CC complexity
+# Windows: tools print native absolute paths (backslashes, drive letter, any case).
+echo 'echo "D:\\Work\\Repo\\SRC\\a.js:1:8: Function x has a complexity of 15. [Error/complexity]"; exit 1' > tools/lint.sh
+expect_rc 1 "Windows backslash path with complexity_match is FAIL, not PASS" CC complexity
+CC complexity | grep -q 'D:\\Work\\Repo\\SRC\\a.js:1:8' && ok "reports the original Windows line" || bad "reports the original Windows line"
+echo 'echo "Oops: config could not be loaded"; exit 2' > tools/lint.sh
+expect_rc 2 "non-zero exit naming no changed file is NOT-EVALUATED, not PASS" CC complexity
+printf -- '---\nbase_branch: main\ncomplexity_max: 5\ncmd_complexity: "sh tools/fake-cc.sh <max> <files>"\ncmd_dep_check: "sh tools/fake-deps.sh"\n---\n' > architectures/_project.md
+printf 'C:\\repo\\src\\a.js -> C:\\repo\\src\\old.js -> C:\\repo\\src\\a.js\n' > src/cycle
+expect_rc 1 "Windows path in a cycle through a changed file is FAIL" CC deps
+rm src/cycle
 sed '/cmd_dep_check/d' architectures/_project.md > p.x && mv p.x architectures/_project.md
 expect_rc 2 "no cmd_dep_check is NOT-EVALUATED" CC deps
 expect_rc 64 "unknown check is a usage error" CC lint
+
+echo "any stack: coverage formats and test files"
+COV() { sh "$S/changed-coverage.sh" "$@"; }
+new_repo "$WORK/polyglot" ""
+git switch -qc feature/polyglot-coverage-check
+mkdir -p src/main/java/com/acme app
+printf 'l1\nl2\nl3\n' > src/main/java/com/acme/Foo.java
+printf 'p1\np2\np3\n' > app/svc.py
+git add . && git commit -qm "code"
+# JaCoCo XML, minified on one line; package path + source file name, no src/main/java prefix
+printf '<?xml version="1.0"?><report name="x"><package name="com/acme"><class name="com/acme/Foo"><method name="m" desc="()V" line="1"><counter type="LINE" missed="0" covered="1"/></method></class><sourcefile name="Foo.java"><line nr="1" mi="0" ci="3" mb="0" cb="0"/><line nr="2" mi="2" ci="0" mb="0" cb="0"/><line nr="3" mi="0" ci="1" mb="0" cb="0"/></sourcefile></package></report>' > jacoco.xml
+expect_rc 0 "JaCoCo XML is read (2/3 lines, gate 50)" COV --lcov jacoco.xml --gate 50
+COV --lcov jacoco.xml --gate 50 | grep -q "^src/main/java/com/acme/Foo.java.2.3" && ok "JaCoCo path matched to src/main/java" || bad "JaCoCo path matched to src/main/java"
+# Cobertura XML, one element per line
+printf '<?xml version="1.0" ?>\n<coverage line-rate="0.5">\n<sources><source>/ci/repo</source></sources>\n<packages><package name="app"><classes>\n<class name="svc.py" filename="app/svc.py">\n<lines>\n<line number="1" hits="1"/>\n<line number="2" hits="0"/>\n<line number="3" hits="4"/>\n</lines></class></classes></package></packages>\n</coverage>\n' > coverage.xml
+expect_rc 1 "Cobertura XML is read (2/3 lines, gate 90 FAIL)" COV --lcov coverage.xml --gate 90
+COV --lcov coverage.xml --gate 90 | grep -q "^pct=66.7" && ok "Cobertura percentage" || bad "Cobertura percentage"
+printf '<report><nothing/></report>\n' > empty.xml
+expect_rc 2 "XML without per-line data is NOT-EVALUATED" COV --lcov empty.xml
+# AC labels in several stacks' test files; a tag in non-test code doesn't count
+mkdir -p src/test/java/x MyApp.Tests tests app2
+printf '@DisplayName("AC-1: ok")\n' > src/test/java/x/FooTest.java
+printf '[Fact(DisplayName = "AC-2: ok")]\n' > MyApp.Tests/BarTests.cs
+printf 'def test_x():\n    """AC-3: ok"""\n' > tests/test_x.py
+printf 't.Run("AC-4: ok", func(t *testing.T) {})\n' > app2/handler_test.go
+printf '// AC-5: not a test\n' > app2/main.go
+printf 'AC-1 AC-2 AC-3 AC-4 AC-5\n' > spec.md
+AC_OUT=$(sh "$S/ac-coverage.sh" spec.md)
+expect_eq "4" "$(printf '%s\n' "$AC_OUT" | sed -n 's/^found=//p')" "AC labels found in JUnit, xUnit, pytest and Go test files"
+expect_eq "AC-5" "$(printf '%s\n' "$AC_OUT" | sed -n 's/^missing=//p')" "a tag in non-test code is not a test"
 
 printf '\n%s passed, %s failed\n' "$pass" "$fail"
 [ "$fail" = 0 ]

@@ -1,14 +1,18 @@
 #!/usr/bin/env sh
 # featuretale changed-coverage.sh: line coverage of the lines a branch changed.
 #
-# Joins `git diff -U0` with an lcov file (DA records) and reports the share of changed,
-# executable lines that tests hit. Lines without a DA record (comments, types, blank) are not
+# Joins `git diff -U0` with a per-line coverage file and reports the share of changed,
+# executable lines that tests hit. Formats (detected from the file's content):
+#   lcov       SF:/DA: records (jest, vitest, c8, pytest-cov, flutter, cargo llvm-cov, ...)
+#   cobertura  <class filename=...><line number= hits=> (coverlet, pytest-cov --cov-report=xml,
+#              PHPUnit, cargo llvm-cov --cobertura, gocover-cobertura, simplecov-cobertura, ...)
+#   jacoco     <package name=><sourcefile name=><line nr= ci=> (JaCoCo for Java/Kotlin) Lines without a DA record (comments, types, blank) are not
 # executable and are ignored. Changed files absent from the lcov file are listed as
 # "unmeasured", never counted as covered.
 #
 # Usage:
 #   changed-coverage.sh [--lcov <file>] [--base <branch>] [--gate <pct>] [--worktree]
-#     --lcov      lcov file (default: coverage_detail in architectures/_project.md)
+#     --lcov      coverage file, any format above (default: coverage_detail in _project.md)
 #     --base      base branch (default: base_branch in _project.md, else main)
 #     --gate      required percentage (default: gate_changed_line_coverage in _project.md)
 #     --worktree  include uncommitted changes to tracked files (diff merge-base..worktree)
@@ -64,8 +68,34 @@ not_evaluated() {
 
 [ -n "$lcov" ] || not_evaluated "no lcov file configured (set coverage_detail in architectures/_project.md)"
 case "$lcov" in /*|[A-Za-z]:*) ;; *) lcov="$ROOT/$lcov" ;; esac
-[ -f "$lcov" ] || not_evaluated "lcov file not found: $lcov (run cmd_coverage first)"
-grep -q '^DA:' "$lcov" || not_evaluated "lcov file has no per-line (DA) records: $lcov"
+[ -f "$lcov" ] || not_evaluated "coverage file not found: $lcov (run cmd_coverage first)"
+
+# Normalise Cobertura and JaCoCo XML to lcov records (SF:/DA:) so one join handles all three.
+conv=""
+if ! grep -q '^SF:' "$lcov" && grep -q '<' "$lcov"; then
+  if grep -q '<sourcefile' "$lcov"; then fmt=jacoco
+  elif grep -q 'filename=' "$lcov"; then fmt=cobertura
+  else fmt=""; fi
+  if [ -n "$fmt" ]; then
+    conv=$(mktemp 2>/dev/null || printf '%s/featuretale-cv.%s' "${TMPDIR:-/tmp}" "$$")
+    trap 'rm -f "$conv"' EXIT INT TERM
+    # One record per XML tag (RS = "<"), so minified single-line reports work too.
+    awk -v fmt="$fmt" '
+      function attr(r, n,   m) {
+        if (!match(r, "(^|[[:space:]])" n "=\"[^\"]*\"")) return ""
+        m = substr(r, RSTART, RLENGTH); sub(/^[[:space:]]*[^=]*="/, "", m); sub(/"$/, "", m); return m
+      }
+      BEGIN { RS = "<" }
+      fmt == "cobertura" && /^class[[:space:]]/ { f = attr($0, "filename"); if (f != "") print "SF:" f; next }
+      fmt == "cobertura" && /^line[[:space:]]/ { n = attr($0, "number"); if (n != "") print "DA:" n "," (attr($0, "hits") + 0); next }
+      fmt == "jacoco" && /^package[[:space:]]/ { pk = attr($0, "name"); next }
+      fmt == "jacoco" && /^sourcefile[[:space:]]/ { print "SF:" (pk == "" ? "" : pk "/") attr($0, "name"); next }
+      fmt == "jacoco" && /^line[[:space:]]/ { n = attr($0, "nr"); if (n != "") print "DA:" n "," (attr($0, "ci") + 0); next }
+    ' "$lcov" > "$conv"
+    src=$lcov; lcov=$conv
+  fi
+fi
+grep -q '^DA:' "$lcov" || not_evaluated "coverage file has no per-line records (lcov DA, Cobertura <line>, JaCoCo <line>): ${src:-$lcov}"
 
 git rev-parse --verify --quiet "$base" >/dev/null || {
   git rev-parse --verify --quiet "origin/$base" >/dev/null && base="origin/$base" || die "unknown base branch '$base'"
@@ -73,7 +103,7 @@ git rev-parse --verify --quiet "$base" >/dev/null || {
 mb=$(git merge-base "$base" HEAD) || die "no merge base between $base and HEAD"
 
 changes=$(mktemp 2>/dev/null || printf '%s/featuretale-cc.%s' "${TMPDIR:-/tmp}" "$$")
-trap 'rm -f "$changes"' EXIT INT TERM
+trap 'rm -f "$changes" ${conv:+"$conv"}' EXIT INT TERM
 if [ "$worktree" = 1 ]; then
   git diff -U0 --no-color --no-ext-diff "$mb" -- . > "$changes.diff"
 else
@@ -94,6 +124,16 @@ rm -f "$changes.diff"
 rootlc=$(printf '%s' "$ROOT" | tr '\\' '/' | tr 'A-Z' 'a-z')
 set +e
 awk -F '\t' -v root="$rootlc" -v gate="$gate" '
+  # Test files across stacks (same rules as ac-coverage.sh).
+  function is_test(p,   l) {
+    l = tolower(p)
+    if (l ~ /(^|\/)(test|tests|__tests__|spec|specs|e2e|integration_test|androidtest)\//) return 1
+    if (l ~ /(^|\/)[^\/]+\.tests?\//) return 1
+    if (l ~ /[._-](test|tests|spec)\.[a-z0-9]+$/) return 1
+    if (l ~ /(^|\/)test_[^\/]+\.py$/) return 1
+    if (p ~ /[a-z0-9](Test|Tests|Spec|IT)\.[A-Za-z0-9]+$/) return 1
+    return 0
+  }
   FNR == NR { ch[$1 SUBSEP $2] = 1; cf[$1] = 1; next }
   { sub(/\r$/, "") }
   /^SF:/ {
@@ -121,7 +161,7 @@ awk -F '\t' -v root="$rootlc" -v gate="$gate" '
       if (map[f] == "") {
         # Only source files count as "unmeasured"; docs, config, lockfiles and tests are not instrumented.
         if (f !~ /^architectures\// && f !~ /\.(md|txt|json|ya?ml|lock|toml|ini|cfg|xml|html|css|scss|svg|png|jpg)$/ \
-            && f !~ /(^|\/)(test|tests|__tests__|spec|specs|e2e|integration_test)\// && f !~ /[._-](test|spec)\.[A-Za-z0-9]+$/) unm[f] = 1
+            && !is_test(f)) unm[f] = 1
         continue
       }
       hk = map[f] SUBSEP l
@@ -131,7 +171,7 @@ awk -F '\t' -v root="$rootlc" -v gate="$gate" '
     }
     u = ""; for (f in unm) u = u (u == "" ? "" : ",") f
     if (T == 0) {
-      printf "result=NOT-EVALUATED\ncovered=0\ntotal=0\npct=\ngate=%s\nreason=no changed line is executable in the lcov file (only comments/types changed, or changed files are not instrumented)\nunmeasured=%s\n---\n", gate, u
+      printf "result=NOT-EVALUATED\ncovered=0\ntotal=0\npct=\ngate=%s\nreason=no changed line is executable in the coverage file (only comments/types changed, or changed files are not instrumented)\nunmeasured=%s\n---\n", gate, u
       exit 2
     }
     pct = 100 * C / T

@@ -176,8 +176,19 @@ Plain Markdown, reviewed in the same PR/MR as the code.
 - Claude Code with plugin support.
 - git, and a POSIX shell: macOS, Linux, or Git Bash on Windows. The scripts are sh + awk
   with no other dependencies.
-- For the coverage gate, a test runner that can write lcov (jest, vitest, c8, pytest-cov,
-  go, flutter, and most others).
+- For the coverage gate, per-line coverage in **lcov, Cobertura XML or JaCoCo XML**, which
+  covers practically every stack (jest, vitest, pytest-cov, JaCoCo, coverlet, go,
+  cargo-llvm-cov, simplecov, PHPUnit, Xcode, Flutter).
+
+### Any tech stack
+
+featuretale doesn't assume a language. Every command (build, test, lint, coverage,
+complexity, dependency check) comes from your repo's profile, which `/flow-setup` detects
+from the build files and CI: npm/pnpm/yarn, Maven/Gradle, dotnet, Go modules, Cargo, pip/
+Poetry, Bundler, Composer, SwiftPM/Xcode, Flutter, and monorepos. The scripts are plain
+`sh` + `awk` + `git`, and the conventions show how each test framework carries the
+`AC-n:` test labels. Where a gate's tool isn't available for a stack, the gate says
+NOT-EVALUATED rather than guessing.
 
 ## Documentation
 

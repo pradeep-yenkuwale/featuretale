@@ -5,6 +5,51 @@ MAJOR for breaking changes to the tracker format, file layout or skill names; MI
 skills or stages; PATCH for prompt and script fixes. Teams can pin a version and upgrade on
 purpose.
 
+## [0.3.3] - 2026-12-11
+
+Windows fix for the code-level gates, and support for any tech stack, not just JavaScript.
+
+### Fixed
+
+- **`code-check.sh complexity` reported PASS for real violations on Windows** when
+  `complexity_match` was set. Tools on Windows print native paths (`D:\repo\app\src\x.ts`)
+  and the script compared them literally with git's `app/src/x.ts`, so no finding was ever
+  attributed to a changed file. Paths are now compared with separators normalised and case
+  folded. The same bug kept `code-check.sh deps` from ever failing on Windows.
+- A complexity command that exits non-zero without naming any changed file (a crash, a
+  config error, an unexpected path format) is now NOT-EVALUATED, never PASS.
+- The profile template claimed Dart rejects import cycles at compile time. It doesn't;
+  Dart repos need a dependency-check tool like other stacks.
+
+### Added
+
+- The coverage gate reads **Cobertura XML** and **JaCoCo XML** as well as lcov, detected
+  from the file. That covers Java/Kotlin (JaCoCo), .NET (coverlet), Python
+  (`--cov-report=xml`), PHP, Rust, Ruby and Go without converters. JaCoCo's
+  package-relative paths are matched to `src/main/java/...` automatically.
+- Test files are recognised across stacks: `FooTest.java`, `FooTests.cs`, `MyApp.Tests/`,
+  Swift `Tests/`, `FooSpec.scala`, `FooIT.java`, `*_spec.rb`, `androidTest/`, besides the
+  existing JS, Python, Go and Dart patterns.
+- Conventions §10: where each test framework carries the `AC-n:` label (JUnit
+  `@DisplayName`, xUnit `DisplayName`, pytest docstring or `id=`, Go `t.Run`, PHPUnit
+  `TestDox`, a first-line comment for XCTest and Rust).
+- Profile template: coverage, complexity and circular-dependency examples for Java,
+  Kotlin, .NET, Go, Rust, Ruby, PHP, Swift and Dart, marked to verify where the limit lives
+  in the tool's own config.
+- `/flow-setup`: an unknown or mixed stack gets commands proposed from its build files and
+  CI, with evidence, instead of a JavaScript-shaped guess.
+
+### Changed
+
+- `/flow-setup` checks that `cmd_dep_check` can actually fail (ESLint `import/no-cycle`
+  passes every cycle unless `import/parsers` is set for TypeScript), with an optional
+  throwaway two-file cycle to prove it.
+- Conventions §10: `ac-coverage.sh` counts an `AC-n:` id anywhere in a test file,
+  comments included; don't write that form in comments.
+- The review's debug-output check covers `println`, `System.out`, `fmt.Println`, `dbg!`,
+  `var_dump`, `debugPrint` and similar, not only `console.log`.
+- The README states stack support explicitly.
+
 ## [0.3.2] - 2026-12-11
 
 Code-level quality: reuse, no circular dependencies, and a complexity limit.

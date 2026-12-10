@@ -10,8 +10,9 @@
 #   ac-coverage.sh --bug <id>             a test named "BUG-<id>: ..." exists
 #
 # Test files: the paths in test_paths (space separated) in architectures/_project.md, else any
-# file whose path looks like a test (test/, tests/, __tests__/, spec/, e2e/, integration_test/,
-# *.test.*, *.spec.*, *_test.*, test_*.py). architectures/ is never searched.
+# file whose path looks like a test in any common stack (test/, tests/, __tests__/, spec/,
+# e2e/, integration_test/, MyApp.Tests/, *.test.*, *.spec.*, *_test.*, *_spec.*, test_*.py,
+# FooTest.java, FooTests.cs, FooSpec.scala, FooIT.java). architectures/ is never searched.
 #
 # Output: key=value lines (result, level, found, total, missing), then "---" and one
 # "<id><TAB>found|missing<TAB>file:line[,file:line]" row per id.
@@ -66,11 +67,23 @@ cd "$ROOT"
 # shellcheck disable=SC2086
 git grep --untracked -n -I -o -E '(AC-[0-9]+|BUG-[A-Za-z0-9-]+):' -- ${paths:-.} ':!architectures' 2>/dev/null \
   | awk -v custom="${paths:+1}" '
+      # Test files across stacks: test/ tests/ __tests__/ spec/ e2e/ integration_test/ folders,
+      # *.test.* *.spec.* *_test.* *_spec.* test_*.py, FooTest(s).java/.kt/.cs/.swift/.php,
+      # FooSpec.scala, MyApp.Tests/ (.NET) and Tests/ (Swift).
+      function is_test(p,   l) {
+        l = tolower(p)
+        if (l ~ /(^|\/)(test|tests|__tests__|spec|specs|e2e|integration_test|androidtest)\//) return 1
+        if (l ~ /(^|\/)[^\/]+\.tests?\//) return 1
+        if (l ~ /[._-](test|tests|spec)\.[a-z0-9]+$/) return 1
+        if (l ~ /(^|\/)test_[^\/]+\.py$/) return 1
+        if (p ~ /[a-z0-9](Test|Tests|Spec|IT)\.[A-Za-z0-9]+$/) return 1
+        return 0
+      }
       {
         # file:line:match (file may contain ":" on Windows drive-less paths; git grep is relative)
         n = split($0, a, ":"); id = a[n - 1]; line = a[n - 2]
         f = a[1]; for (i = 2; i <= n - 3; i++) f = f ":" a[i]
-        if (!custom && f !~ /(^|\/)(test|tests|__tests__|spec|specs|e2e|integration_test)\// && f !~ /[._-](test|spec)\.[A-Za-z0-9]+$/ && f !~ /(^|\/)test_[^\/]+\.py$/) next
+        if (!custom && !is_test(f)) next
         print id "\t" f ":" line
       }' > "$hits" || true
 

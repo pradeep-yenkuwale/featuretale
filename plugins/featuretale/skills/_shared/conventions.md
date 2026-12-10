@@ -212,12 +212,29 @@ featuretale never pushes, and never opens a PR/MR by itself: it prints the comma
 - Placeholders in commands (`<path>`, `<files>`) must be substituted with real paths before
   running. Never run a command with a literal `<...>` in it.
 - Every BRD acceptance criterion gets at least one test whose name starts with its id, for
-  example `AC-3: missed call shows notification`, **at the level `ac_test_level` in
+  example `AC-3: missed call shows notification`. Where the framework's test names can't
+  hold that text, put it where the framework shows a readable name or description:
+
+  | Stack | Where `AC-3: ...` goes |
+  | --- | --- |
+  | JS/TS (jest, vitest, mocha), Dart/Flutter, Kotest, RSpec, Jasmine | the test title: `it('AC-3: ...')`, `test('AC-3: ...')` |
+  | Go | a subtest name: `t.Run("AC-3: ...", ...)` |
+  | Python (pytest, unittest) | the docstring: `"""AC-3: ..."""`, or `pytest.param(..., id="AC-3: ...")` |
+  | Java/Kotlin (JUnit 5) | `@DisplayName("AC-3: ...")` |
+  | C# | `[Fact(DisplayName = "AC-3: ...")]` (xUnit), `[Test(Description = "AC-3: ...")]` (NUnit) |
+  | PHP (PHPUnit) | `#[TestDox('AC-3: ...')]` |
+  | Swift (XCTest), Rust, others without display names | a comment on the test's first line: `// AC-3: ...` |
+
+  The method or function name can still follow the language's style (`test_ac3_...`,
+  `ac3ShowsNotification`). Whichever form is used, **at the level `ac_test_level` in
   `_project.md` sets** (`e2e`, `integration` or `unit-mocked`). That level is a per-repo
   fact `/flow-setup` establishes from the repo, not a choice made per feature. If the key
   is missing, the AC gate reports NOT-EVALUATED with "no ac_test_level in profile".
 - Check AC tests with `SCRIPTS/ac-coverage.sh <brd.md|mini-spec.md>` (bug fixes:
-  `--bug <id>`). It proves the named tests exist; the test run proves they pass.
+  `--bug <id>`). It proves the named tests exist; the test run proves they pass. It finds
+  the id anywhere in a test file, comments included, so don't write the literal `AC-n:`
+  form in comments or examples, except as the test's own label (the comment form in the
+  table above); it would count as a test that doesn't exist.
 - **Red evidence (test first).** When a task's new tests are run before the code exists,
   record the failing run before writing the code: features
   `tracker.sh log <slug> "<Tn> red: <tests> failing (<short reason>)"`, small changes a
@@ -229,7 +246,7 @@ featuretale never pushes, and never opens a PR/MR by itself: it prints the comma
   done task has a red line), FAIL (one is missing) or NOT-EVALUATED (only "not observed"
   lines, or no done tasks).
 - Check changed-line coverage with `SCRIPTS/changed-coverage.sh` after running
-  `cmd_coverage`. It reads `coverage_detail` (lcov) and `gate_changed_line_coverage` from
+  `cmd_coverage`. It reads `coverage_detail` (lcov, Cobertura XML or JaCoCo XML) and `gate_changed_line_coverage` from
   the profile. Never estimate coverage by reading code or from per-file totals.
 - Coverage gates come from `_project.md` (`gate_ac_tested`, `gate_changed_line_coverage`).
   Defaults: 100% of AC tested, ≥ 90% line coverage on changed code.

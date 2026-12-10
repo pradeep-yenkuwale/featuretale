@@ -50,11 +50,17 @@ Look, don't guess. For each value, note the file that proves it.
 - **Commands:** scripts in `package.json`, `Makefile`, `justfile`, `Taskfile.yml`,
   `tox.ini`, `noxfile.py`, CI files (`.gitlab-ci.yml`, `.github/workflows/*.yml`), README.
   Prefer the commands CI runs.
-- **Test runner and coverage:** jest/vitest config, `pytest.ini`/`pyproject` (pytest-cov),
-  `go test -cover`, `flutter test --coverage`, `nyc`, `c8`. Coverage must produce **per-line
-  data in lcov format** (`DA:` records), because the changed-line gate needs line numbers.
-  Summary-only reporters (`json-summary`, `text-summary`) can't measure it. Use the
-  reporter examples in the template to build `cmd_coverage` and `coverage_detail`.
+- **Test runner and coverage:** whatever the stack uses: jest/vitest/c8, pytest(-cov),
+  JUnit + JaCoCo (Maven/Gradle), xUnit/NUnit + coverlet, `go test`, `cargo test` +
+  llvm-cov, RSpec/minitest + simplecov, PHPUnit, XCTest, `flutter test`. Coverage must
+  produce **per-line data** in one of the three formats the gate reads: **lcov**,
+  **Cobertura XML** or **JaCoCo XML**. Summary-only reports (`json-summary`,
+  `text-summary`, HTML) can't measure it. Use the template's examples for the stack to
+  build `cmd_coverage` and `coverage_detail`.
+- **Unknown or mixed stack:** if the repo uses something not listed anywhere here, don't
+  force it into a JavaScript shape. Read its build files and CI, propose commands with the
+  evidence, and ask. A monorepo with several stacks gets the commands CI runs at the root,
+  or one profile per app folder if CI does that.
 - **AC test level:** what kind of test can this repo actually run as evidence for an
   acceptance criterion? Look at the e2e/integration setup (does it need a running app,
   containers, secrets?) and at rules in `CLAUDE.md`/CONTRIBUTING (e.g. "unit specs must not
@@ -70,7 +76,8 @@ Look, don't guess. For each value, note the file that proves it.
   that can't run in a terminal: use the CLI tool for the stack at the same limit, and note
   that its scores can differ slightly from the extension's.
 - **Circular dependencies (`cmd_dep_check`):** madge (JS/TS), import-linter (Python), or
-  nothing needed (Go and Dart refuse import cycles at compile time).
+  nothing needed for Go (it refuses import cycles at compile time). Dart allows import
+  cycles, so a Dart repo needs a tool too.
 - **Git:** `git remote get-url origin`, `${CLAUDE_PLUGIN_ROOT}/scripts/git-host.sh info`,
   `git symbolic-ref --short refs/remotes/origin/HEAD`, local branches.
 - **Layout:** top-level source folders, main modules (name + one-line purpose from their
@@ -114,7 +121,10 @@ report NOT-EVALUATED. Don't write a gate as if it will be measured when it won't
 it runs, that its output lines contain the file paths (e.g. ESLint needs `--format unix`),
 and that it exits non-zero when something is over the limit. If the command also reports
 unrelated problems, set `complexity_match` (e.g. `complexity`). Run `cmd_dep_check` once
-the same way. A command that doesn't work is left `""`, and its gate reports NOT-EVALUATED.
+the same way, and make sure it can actually fail: a tool that parses nothing (e.g. ESLint
+`import/no-cycle` without `import/parsers` set for TypeScript) exits 0 on a real cycle. If
+the user agrees, prove it with two throwaway files that import each other, then delete
+them; otherwise say it is unverified. A command that doesn't work is left `""`, and its gate reports NOT-EVALUATED.
 
 **No tool found (ask once, don't decide for the user).** If the repo has no complexity tool,
 or no circular-dependency tool where one is needed, ask with options, recommended first:

@@ -1,6 +1,6 @@
 ---
 # featuretale project profile. Scripts read the keys in this front matter; keep one key per line.
-featuretale_version: 0.3.2
+featuretale_version: 0.3.3
 updated: {{date}}
 base_branch: main
 git_host: {{github|gitlab}}
@@ -19,15 +19,22 @@ cmd_build: "{{e.g. npm run build}}"
 cmd_test: "{{e.g. npm test}}"
 cmd_test_file: "{{e.g. npx jest <path>}}"
 cmd_lint: "{{e.g. npm run lint}}"
-# Coverage must produce PER-LINE data in lcov format, or the changed-line gate can't be measured.
-#   jest:    npx jest --coverage --coverageReporters=lcov --coverageReporters=text-summary
-#   vitest:  npx vitest run --coverage --coverage.reporter=lcov
-#   c8:      npx c8 --reporter=lcov npm test
-#   pytest:  pytest --cov --cov-report=lcov:coverage/lcov.info
-#   flutter: flutter test --coverage            (writes coverage/lcov.info)
-#   go:      go test -coverprofile=c.out ./... && gcov2lcov -infile=c.out -outfile=coverage/lcov.info
+# Coverage must produce PER-LINE data, or the changed-line gate can't be measured. Three
+# formats are read (detected from the file): lcov, Cobertura XML, JaCoCo XML. Summary-only
+# reports (json-summary, text-summary, HTML) can't be used.
+#   js/ts:   npx jest --coverage --coverageReporters=lcov       -> coverage/lcov.info
+#            npx vitest run --coverage --coverage.reporter=lcov  /  npx c8 --reporter=lcov npm test
+#   python:  pytest --cov --cov-report=xml                       -> coverage.xml (Cobertura)
+#   java/kotlin: JaCoCo report task (mvn jacoco:report / gradle jacocoTestReport) -> jacoco.xml
+#   .net:    dotnet test --collect:"XPlat Code Coverage"         -> coverage.cobertura.xml
+#   go:      go test -coverprofile=c.out ./... && gocover-cobertura < c.out > coverage.xml
+#   rust:    cargo llvm-cov --lcov --output-path lcov.info
+#   ruby:    simplecov with simplecov-lcov or simplecov-cobertura
+#   php:     phpunit --coverage-cobertura coverage.xml
+#   swift:   xcrun llvm-cov export -format=lcov ... > lcov.info
+#   flutter: flutter test --coverage                             -> coverage/lcov.info
 cmd_coverage: "{{e.g. npx jest --coverage --coverageReporters=lcov --coverageReporters=text-summary}}"
-coverage_format: lcov
+coverage_format: {{lcov | cobertura | jacoco}}
 coverage_detail: "{{e.g. coverage/lcov.info; empty if per-line coverage is not available}}"
 coverage_verified: "{{yes | no: reason}}"
 # Which tests count as evidence for a BRD acceptance criterion in THIS repo:
@@ -47,16 +54,29 @@ shared_paths: "{{e.g. src/common/constants src/common/utils src/common/services}
 #   js/ts:  npx eslint --format unix --rule 'complexity: [error, <max>]' <files>   (complexity_match: complexity)
 #   python: flake8 --select C901 --max-complexity <max> <files>
 #   go:     gocyclo -over <max> <files>
+#   ruby:   rubocop --only Metrics/CyclomaticComplexity <files>   (Max in .rubocop.yml)
+#   Tools whose limit lives in their config (set it to complexity_max, then verify):
+#   java:   PMD CyclomaticComplexity rule      kotlin: detekt CyclomaticComplexMethod
+#   swift:  swiftlint cyclomatic_complexity    php:    phpmd codesize ruleset
+#   c#:     Roslyn analyzer CA1502             dart:   dart_code_linter cyclomatic-complexity
+#   rust:   clippy cognitive_complexity (a related measure, not cyclomatic)
 #   other:  any tool that prints file paths and exits non-zero over the limit
 # complexity_match: only output lines matching this regex count (use it when the command
 # also reports unrelated problems, e.g. ESLint with the project's other rules).
 complexity_max: 10
 cmd_complexity: "{{e.g. npx eslint --format unix --rule 'complexity: [error, <max>]' <files>}}"
 complexity_match: ""
-# Circular dependencies: must exit non-zero when it finds a cycle. Go and Dart reject
-# import cycles at compile time, so cmd_build covers them; leave "" there.
+# Circular dependencies: must exit non-zero when it finds a cycle. Go rejects import
+# cycles at compile time, so cmd_build covers it; leave "" there. Dart allows them: use a tool.
 #   js/ts:  npx madge --circular --extensions ts,tsx,js src
+#           (ESLint import/no-cycle only works with settings['import/parsers'] and a TS
+#           resolver configured; without them it parses nothing and passes every cycle)
 #   python: lint-imports        (import-linter contracts)
+#   java/kotlin: an ArchUnit test (slices().should().beFreeOfCycles()) run on its own
+#   .net:   a NetArchTest test run on its own
+#   dart:   a cycle-checking tool (e.g. lakos); confirm it exits non-zero on a cycle
+#   rust:   crates can't depend on each other in a cycle; modules can, and need a tool
+# Verify it can fail: a dependency check that never reports a cycle proves nothing.
 cmd_dep_check: "{{e.g. npx madge --circular --extensions ts src}}"
 # Gates used by /feature-review
 gate_ac_tested: 100

@@ -143,7 +143,7 @@ All in `scripts/`, POSIX sh + awk, no other dependencies (macOS, Linux, Git Bash
 | `find-features.sh` | features across the working tree, local and remote `feature/*` branches (`--planned`, `--slug`, `--fetch`) |
 | `git-host.sh` | `host`, `cli`, `term` (PR/MR), `base`, `check`, `info`, `pr-command` |
 | `check-branch.sh` | parse `feature/<slug>` / `bugfix/<id>-<slug>`, `--list`, `--slug`, `--clean`, `--exists`, `--git-state` (merge/rebase in progress), `--merged` (work already merged, any merge style) |
-| `changed-coverage.sh` | changed-line coverage from `git diff` + lcov → PASS / FAIL / NOT-EVALUATED |
+| `changed-coverage.sh` | changed-line coverage from `git diff` + lcov, Cobertura XML or JaCoCo XML → PASS / FAIL / NOT-EVALUATED |
 | `ac-coverage.sh` | a named test exists for every `AC-n` in a spec (`--bug <id>` for bug fixes) |
 | `code-check.sh` | `complexity` (no function over `complexity_max`) and `deps` (no new circular dependencies) on changed files |
 | `profile-check.sh` | profile drift: version, missing keys, placeholders, stale commands |

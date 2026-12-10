@@ -73,7 +73,8 @@ On `git log <base>..HEAD` and `git diff <base>...HEAD`:
    not evidenced for Tn"). "Not observed" lines are NOT-EVALUATED with their reason and
    listed for sign-off.
 6. **Hygiene in the diff:** secrets (keys, tokens, passwords, private URLs), debug output
-   (`console.log`, `print(`, `debugger`), new `TODO`/`FIXME`, commented-out code, unrelated
+   (`console.log`, `print(`, `println`, `System.out`, `fmt.Println`, `dbg!`, `var_dump`,
+   `debugPrint`, `debugger`, ...), new `TODO`/`FIXME`, commented-out code, unrelated
    files, commit messages not following the convention.
 7. **Code level:** `${CLAUDE_PLUGIN_ROOT}/scripts/code-check.sh complexity --base <base>` and
    `... deps --base <base>`; copy each result. Complexity over the limit in a function the

@@ -105,19 +105,27 @@ if [ "$rc" = 0 ]; then
 fi
 
 # Keep the output lines that name a changed file (full path or path without its first folder).
+# git prints forward-slash relative paths; tools on Windows print native ones
+# (D:\repo\app\src\x.ts). Compare with separators normalised and case folded, and keep
+# the original line for the report.
 hits=""
 if [ -n "$files" ]; then
   pats=$(printf '%s\n' "$files" | awk 'NF { print; n = index($0, "/"); if (n) print substr($0, n + 1) }' | sort -u)
-  hits=$(printf '%s\n' "$out" | grep -F "$pats" || true)
+  hits=$(printf '%s\n' "$out" | PATS="$pats" awk '
+    BEGIN { n = split(tolower(ENVIRON["PATS"]), p, "\n") }
+    { l = $0; sub(/\r$/, "", l); gsub(/\\/, "/", l); l = tolower(l)
+      for (i = 1; i <= n; i++) if (p[i] != "" && index(l, p[i])) { print; next } }')
 fi
 
 if [ "$check" = complexity ]; then
   match=$(profile_get complexity_match)
   if [ -n "$match" ]; then
-    hits=$(printf '%s
-' "$hits" | grep -E -- "$match" || true)
-    [ -n "$hits" ] && report FAIL "above complexity ${max} in changed files" "$flat" "$hits"
-    report PASS "no complexity findings (other problems from $key ignored; limit ${max})" "$flat" ""
+    found=$(printf '%s\n' "$hits" | grep -E -- "$match" || true)
+    [ -n "$found" ] && report FAIL "above complexity ${max} in changed files" "$flat" "$found"
+    # The tool exited non-zero. Only call that PASS when its output shows it looked at the
+    # changed files and reported nothing matching complexity_match for them.
+    [ -n "$hits" ] && report PASS "no complexity findings in changed files (other problems from $key ignored; limit ${max})" "$flat" ""
+    report NOT-EVALUATED "$key exited $rc but no output line named a changed file (crash, config error or path format?)" "$flat" "$out"
   fi
   [ -n "$hits" ] && report FAIL "above complexity ${max} in changed files" "$flat" "$hits"
   report FAIL "$key exited $rc" "$flat" "$out"
