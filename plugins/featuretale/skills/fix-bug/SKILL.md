@@ -24,7 +24,9 @@ allowed-tools:
 2. Read `architectures/_project.md` (missing → `/flow-setup`, stop).
 3. Bug id: from `$ARGUMENTS` or ask (ticket key like `PROJ-123`, or an issue number). Slug:
    2–6 words from the description, validated with `check-branch.sh --slug <slug> --kind bugfix`.
-4. If the folder exists, show `bugfix.md` status and offer to resume.
+4. If the folder exists, show `bugfix.md` status and offer to resume at the first step
+   without a recorded result: reproduced → failing test (before output) → root cause →
+   baseline → fix → verify. Keep uncommitted changes; never discard them without a yes.
 5. Ask to create `bugfix/<id>-<slug>` from the base branch (`git-host.sh base`); clean tree only.
 
 ## 2. Interview (one round, skip what the ticket already says)

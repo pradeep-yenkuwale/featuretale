@@ -41,6 +41,8 @@ Show one table, sorted by stage (review → execution → plan → lld → hld �
 
 - **Next step** is the command that moves it forward (e.g. `/feature-lld <slug>`,
   `/feature-build <slug>`, `/feature-review <slug>`, "raise MR", `/feature-close <slug>`).
+  If a task is `in_progress` (interrupted) or a stage doc is mid-draft, it is
+  `/feature-continue <slug>` with the task or stage named.
 - Below the table, list blocked tasks and stale stages that need someone, with the owner
   if known. Mention features that exist only on a remote branch.
 - Also list open bug fixes: `check-branch.sh --list` rows of kind `bugfix`.

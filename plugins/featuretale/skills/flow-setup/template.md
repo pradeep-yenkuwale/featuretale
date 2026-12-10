@@ -1,6 +1,6 @@
 ---
 # featuretale project profile. Scripts read the keys in this front matter; keep one key per line.
-featuretale_version: 0.2.0
+featuretale_version: 0.3.0
 updated: {{date}}
 base_branch: main
 git_host: {{github|gitlab}}

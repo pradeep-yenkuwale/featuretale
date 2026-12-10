@@ -72,6 +72,7 @@ rules: conventions §12.
 | 5 Build | `/feature-build [slug] [task]` | code, tests, one commit per task |
 | 6 Review and sign-off | `/feature-review [slug]` | `review.md`, PR/MR description |
 | After merge | `/feature-close [slug]` | release notes, tracker `done` |
+| Any time | `/feature-continue [slug]` | resume where the work stopped (stage, interrupted task, review fixes) |
 | Any time | `/feature-status [slug]` | read-only status |
 | Any time | `/feature-change <slug>` | controlled change to approved docs |
 | Small enhancement | `/small-change` | `small-changes/<slug>/mini-spec.md` |

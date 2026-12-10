@@ -5,6 +5,30 @@ MAJOR for breaking changes to the tracker format, file layout or skill names; MI
 skills or stages; PATCH for prompt and script fixes. Teams can pin a version and upgrade on
 purpose.
 
+## [0.3.0] - 2026-12-10
+
+Work picks up where it stopped, even in a new session.
+
+### Added
+
+- `/feature-continue`: finds the feature, small change or bug fix you were on (argument,
+  current branch, or a list of unfinished work), works out where it stopped (stage, an
+  interrupted `in_progress` task, blocked tasks, uncommitted changes, stale docs, NO-GO
+  fixes), shows a short summary, and hands off to the right skill with that context. It
+  responds to "continue", "resume" and "where was I".
+
+### Changed
+
+- `/feature-build` resumes an interrupted task instead of skipping it: it keeps the work
+  already done, uses the task's logged baseline, finds the step reached from the task's
+  tests, and continues from there (§3a). Uncommitted changes in that task's files are no
+  longer treated as a dirty tree. Each task's baseline is now logged in the tracker.
+- Blocked tasks resume once the decision is given; the decision is logged.
+- `/small-change` and `/fix-bug` resume at the first unfinished task or step, keeping
+  uncommitted work.
+- `/feature-status` points to `/feature-continue` when a task or doc is mid-way.
+- Routing (§12): "continue", "resume" and "where was I" go to `/feature-continue`.
+
 ## [0.2.0] - 2026-12-10
 
 Claude can now pick the right featuretale skill from a plain request, without a slash

@@ -215,7 +215,8 @@ skill's own steps:
    | Situation | Skill |
    | --- | --- |
    | Status questions ("where are we", "what's next", "what's blocked") | `/feature-status` (no question asked) |
-   | Current branch is `feature/<slug>` or `bugfix/<id>-<slug>` with featuretale docs, and the request continues that work ("continue", "next", "implement T3") | the next step for that work: tracker `current_stage` → `/feature-hld`, `/feature-lld`, `/feature-plan`, `/feature-build` or `/feature-review`; a mini-spec → `/small-change` (resume); a bugfix record → `/fix-bug` (resume) |
+   | "Continue", "resume", "where was I", "next step", or carrying on with work in progress | `/feature-continue`; it finds the work and where it stopped, then hands off |
+   | A specific next action on the current feature ("implement T3", "write the LLD") | that stage's skill directly |
    | The request changes something an approved doc defines (a requirement, an API, a schema, the plan) | `/feature-change` |
    | Existing behaviour is wrong compared with what was intended or documented: error, crash, regression, stack trace | `/fix-bug` |
    | Undecided: "what if", "how could we", "options for" | `/feature-idea` |

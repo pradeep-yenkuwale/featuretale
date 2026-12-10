@@ -1,7 +1,7 @@
 ---
 name: feature-build
 description: "Stage 5 of the featuretale flow: build a feature's approved plan tasks test-first (baseline, failing test, code, regression check, one commit per task). Use when the user asks to implement, build or continue a feature that has an approved plan: 'start building X', 'do the next task', 'implement T3', or 'continue' when the next stage is execution. Not for code requests outside a planned feature; those go to small-change or fix-bug."
-argument-hint: "[feature-slug] [task-id | next | all]"
+argument-hint: "[feature-slug] [task-id | next | all | resume]"
 allowed-tools:
   - Read
   - Glob
@@ -36,10 +36,18 @@ files outside the repo.
 5. **Gate:** `plan` must be `approved`, with no earlier stage `stale` or reopened (else stop,
    or override with reason). If `execution` shows `stale` but the plan has been re-approved
    since the change, continue: the first task you start sets execution back to `in_progress`. **Clean tree:** `check-branch.sh --clean`; if dirty, show the changes and ask
-   whether to continue.
+   whether to continue. Uncommitted changes in the files of an `in_progress` task are that
+   task's unfinished work: expected, not a reason to stop (resume it, §3a).
 
 ## 2. Interview
 
+- **Interrupted work first.** If any task is `in_progress`, a previous session stopped in
+  the middle of it. Name it, show its uncommitted changes, and offer to **resume** it
+  (default, §3a) before anything else. Never start a different task while one is
+  `in_progress` unless the user says so; then set the interrupted one back with
+  `tracker.sh task <slug> <Tn> todo` and leave its changes where they are.
+- **Blocked tasks.** List each with its reason. If the user now gives the decision, log it
+  (`tracker.sh log <slug> "decision: <Tn> <answer>"`) and resume the task (§3a).
 - ★ Which tasks: **next** unblocked, a specific id, or **all** remaining? (Take it from
   `$ARGUMENTS` if given.) A task is unblocked when it is `todo` and every `after:` dependency
   is `done`. List them with `tracker.sh tasks <slug>`.
@@ -55,8 +63,9 @@ For each selected task, re-read **only** that task in `plan.md` and the LLD sect
    any connected code the map missed (callers via Grep). If something high-risk was missed,
    tell the developer before changing it.
 3. **Baseline:** run the existing tests for those components (`cmd_test_file`, or `cmd_test`
-   if scoping is not possible). Record pass/fail counts. **If the baseline is already red,
-   stop and ask.** Don't build on a red baseline.
+   if scoping is not possible). Record pass/fail counts in the tracker so a later session
+   can resume: `tracker.sh log <slug> "<Tn> baseline: <p> passed, <f> failed (<command>)"`.
+   **If the baseline is already red, stop and ask.** Don't build on a red baseline.
 4. **Red:** write the tests the task lists first, named as planned (`AC-n: ...`). Run them and
    confirm they fail for the right reason.
 5. **Green:** implement the minimum change that follows the LLD. Run the task's verify command.
@@ -81,6 +90,27 @@ For each selected task, re-read **only** that task in `plan.md` and the LLD sect
     `tracker.sh log <slug> "suggestion: <refactor> in <file> (seen during <Tn>)"`.
 11. If pausing, show what changed, the test results and the next unblocked task, and ask to
     continue.
+
+## 3a. Resume an interrupted or unblocked task
+
+A task found `in_progress` (or `blocked` with a decision now given) restarts from where it
+stopped, not from the top, and keeps the work already done:
+
+1. `tracker.sh task <slug> <Tn> in_progress`. Re-read the task in `plan.md`, its LLD
+   sections, and its tracker log lines (baseline, decisions).
+2. Show the work so far: `git status --porcelain`, `git diff --stat`, and which of the
+   task's files are touched. Never discard, reset or stash them without an explicit yes.
+3. **Baseline.** Use the logged `<Tn> baseline:` line. If none was logged, the baseline
+   can't be read from the current tree (it already has changes). Ask whether to measure it
+   at the last commit: on yes, `git stash push --include-untracked -m "featuretale <Tn> baseline"`,
+   run the baseline, `git stash pop`, and log it. On no, run the tests now and treat any
+   failure outside the task's own tests as "needs a look", not as proof of a regression.
+4. **Find the step reached** and continue the loop in §3 from there:
+   - the task's planned tests don't exist yet → step 4 (Red). If code changes already
+     exist, write the tests anyway and log "<Tn>: tests written after partial code".
+   - the tests exist and fail → step 5 (Green).
+   - the tests pass → step 6 (Regression), then refactor, lint, commit.
+5. Stop rules (§4) count attempts in this session only.
 
 ## 4. Stop rules
 

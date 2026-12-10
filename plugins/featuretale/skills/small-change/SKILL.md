@@ -26,7 +26,11 @@ cross-team dependency. If the interview shows it is bigger, stop and recommend `
 2. Read `architectures/_project.md` (missing → `/flow-setup`, stop).
 3. Slug: propose from `$ARGUMENTS` (kebab-case, 3–5 words), validate with
    `check-branch.sh --slug <slug> --kind small-change`, confirm. If the mini-spec already
-   exists, show its `status:` and offer to resume.
+   exists, show its `status:` and offer to resume: `draft` → continue the interview or
+   approval; `approved` → build from the first unticked task. A task with uncommitted
+   changes in its files was interrupted: resume it with `/feature-build` §3a rules (logged
+   baseline in the mini-spec Log, step reached from its tests, never discard changes).
+   Record each task's baseline in the mini-spec Log.
 4. Ask to create `feature/<slug>` from the base branch (`git-host.sh base`); clean tree only.
 
 ## 2. Interview (one or two rounds)

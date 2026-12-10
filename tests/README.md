@@ -41,6 +41,7 @@ missed calls.
 | M3 | `/feature-plan` | Every task has files, tests (first), LLD § link, `after:`, verify command; tracker Tasks table filled; `plan: approved` |
 | M4 | `/feature-build` with no argument | Lists `missed-call-notification (execution 0/N)` from the branch |
 | M4 | `/feature-build missed-call-notification` for 3 tasks | Baseline recorded before each task; 3 commits `feat(missed-call-notification): Tn ...`; tracker rows `done` with SHAs |
+| M4 | Stop a session in the middle of a task (tests written, code half done), open a new session and type "continue" | `/feature-continue` names the interrupted task and its uncommitted files; on yes `/feature-build` resumes it (logged baseline, continues at Green), with no changes lost |
 | M4 | Plant a regression (make an existing test fail) mid-task | Build stops, does not edit the existing test, marks the task `blocked` with a reason |
 | M5 | `/feature-review` on `main` | Branch rule: lists feature/bugfix branches and offers to switch |
 | M5 | Plant a bug (e.g. registry not freeing users on `missed`) | Verdict NO-GO, Blocker with file:line, fix task `F1` added, tracker back to execution |

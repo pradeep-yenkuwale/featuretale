@@ -1,6 +1,6 @@
 {
   "name": "featuretale",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Gated, test-first feature delivery for Claude Code",
   "author": {
     "name": "Pradeep Yenkuwale",

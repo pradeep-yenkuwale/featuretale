@@ -46,7 +46,8 @@ In your product repo:
 /feature-hld  →  /feature-lld  →  /feature-plan  →  /feature-build  →  /feature-review
 ```
 
-Lost track? `/feature-status` shows every feature, its stage, tasks and what to run next.
+Lost track? `/feature-continue` picks up exactly where you stopped (even mid-task, in a new
+session), and `/feature-status` shows every feature, its stage, tasks and what to run next.
 
 ## Skills
 
@@ -63,6 +64,7 @@ Full names are `/featuretale:<skill>`; the short form works when no other plugin
 | 5 | `/feature-build` | code and tests, one commit per task |
 | 6 | `/feature-review` | `review.md`, PR/MR description |
 | After merge | `/feature-close` | release notes, tracker `done` |
+| Any time | `/feature-continue` | picks up where the work stopped, including an interrupted task |
 | Any time | `/feature-status`, `/feature-change` | status; controlled change to an approved doc |
 | Smaller work | `/small-change` | one `mini-spec.md` (1–3 day changes, incl. API contract and concerns) |
 | Bugs | `/fix-bug` | `bugfix.md` on `bugfix/<id>-<slug>`, failing `BUG-<id>` test first |
@@ -79,7 +81,7 @@ request to the right skill, then asks before starting it:
 | "Checkout returns a 500 when the cart is empty" | `/fix-bug` |
 | "What if users could schedule posts?" | `/feature-idea` |
 | "Where are we on payments?" | `/feature-status` (runs straight away; read-only) |
-| "Continue" on a feature branch | the feature's next stage |
+| "Continue", "where was I?" | `/feature-continue`: finds the work, shows where it stopped, resumes it |
 
 Every offer includes **"just do it directly"**, and questions or trivial edits never
 trigger a flow. Set `auto_invoke: confirm | suggest | off` in `architectures/_project.md`
