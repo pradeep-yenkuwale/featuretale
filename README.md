@@ -1,53 +1,104 @@
 # featuretale
 
-Gated, test-first feature delivery for Claude Code. featuretale takes a feature from a rough
-idea to a reviewed branch (idea → BRD → HLD → LLD → plan → build → review) and keeps each
-feature's story in `architectures/<slug>/`: the docs, the decisions, and a tracker any
-developer or agent can resume from.
+**Gated, test-first feature delivery for Claude Code.**
 
-| Plugin | Version | What it does |
-| --- | --- | --- |
-| [featuretale](plugins/featuretale/README.md) | 0.1.0 | Gated, test-first feature delivery: BRD → HLD → LLD → plan → build → review, plus small changes and bug fixes |
+featuretale turns Claude Code into a disciplined delivery partner. It takes a feature from a
+rough idea to a reviewed branch, one approved stage at a time, and writes the feature's
+whole story into your repo: the requirements, the design, the plan, the decisions, and a
+tracker that any developer or agent can pick up from.
 
-## Add the marketplace
+```
+idea → BRD → HLD → LLD → plan → test-first build → independent review → close
+```
+
+- **Nothing starts early.** Each stage waits until the one before it is approved by a person.
+  Overrides are allowed, and every one is logged with a reason.
+- **Asks before it writes.** Every stage interviews the right person with a fixed question
+  set. What nobody answered goes under Assumptions, never into the doc as fact.
+- **Tests first, every task.** Baseline, failing test, code, regression check, one commit.
+- **Measured gates.** Changed-line coverage and "a named test for every acceptance criterion"
+  are computed by scripts, not estimated. A gate that can't be measured says so.
+- **Independent review.** A separate reviewer subagent sees only the docs and the diff and
+  returns GO or NO-GO with `file:line` findings.
+- **GitHub and GitLab.** PR and `gh`, or MR and `glab`, detected from `origin`. featuretale
+  never pushes and never opens the PR/MR itself.
+
+## Install
 
 ```bash
 claude plugin marketplace add pradeep-yenkuwale/featuretale
 claude plugin install featuretale@featuretale --scope user
 ```
 
-In a session: `/plugin marketplace add pradeep-yenkuwale/featuretale`, then `/plugin install featuretale@featuretale`,
-then `/reload-plugins`. Project-scope setup for a team is in the
-[featuretale README](plugins/featuretale/README.md#install).
+Or inside a session: `/plugin marketplace add pradeep-yenkuwale/featuretale`, then
+`/plugin install featuretale@featuretale`, then `/reload-plugins`.
 
-## Repository layout
+To make it standard for a team, see [project-scope setup](plugins/featuretale/README.md#install).
+
+## Quick start
+
+In your product repo:
 
 ```
-featuretale/
-├── .claude-plugin/marketplace.json   # marketplace: name featuretale, lists plugins/featuretale
-├── plugins/
-│   └── featuretale/
-│       ├── .claude-plugin/plugin.json
-│       ├── skills/                   # one folder per skill + _shared/ conventions
-│       ├── agents/feature-reviewer.md
-│       ├── scripts/                  # tracker.sh, find-features.sh, git-host.sh, check-branch.sh
-│       ├── CHANGELOG.md
-│       └── README.md
-└── tests/
-    ├── fixture-repo/                 # small sample app used to test plugins end to end
-    ├── run-tests.sh                  # script test suite
-    └── README.md                     # how to run the end-to-end evaluation
+/flow-setup                       # once: detects commands, base branch, host, coverage
+/feature-idea                     # optional: shape a rough idea into options
+/feature-brd password reset       # stage 1: creates feature/password-reset
+/feature-hld  →  /feature-lld  →  /feature-plan  →  /feature-build  →  /feature-review
 ```
 
-## Releasing
+Lost track? `/feature-status` shows every feature, its stage, tasks and what to run next.
 
-1. Run `sh tests/run-tests.sh` and `claude plugin validate .`.
-2. Run the end-to-end evaluation in [tests/README.md](tests/README.md) on the fixture repo.
-3. Bump `version` in `plugins/<plugin>/.claude-plugin/plugin.json` (semver) and add a
-   CHANGELOG entry.
-4. Merge to `main` and tag `featuretale-v<version>`.
+## Skills
+
+Full names are `/featuretale:<skill>`; the short form works when no other plugin uses the name.
+
+| When | Skill | Writes |
+| --- | --- | --- |
+| Once per repo | `/flow-setup` | `architectures/_project.md` |
+| Optional | `/feature-idea` | `_ideas/<slug>/idea.md` |
+| 1 | `/feature-brd` | `brd.md`, `tracker.md`, branch `feature/<slug>` |
+| 2 | `/feature-hld` | `hld.md` |
+| 3 | `/feature-lld` | `lld.md` with an impact map |
+| 4 | `/feature-plan` | `plan.md`, tracker tasks |
+| 5 | `/feature-build` | code and tests, one commit per task |
+| 6 | `/feature-review` | `review.md`, PR/MR description |
+| After merge | `/feature-close` | release notes, tracker `done` |
+| Any time | `/feature-status`, `/feature-change` | status; controlled change to an approved doc |
+| Smaller work | `/small-change` | one `mini-spec.md` (1–3 day changes, incl. API contract and concerns) |
+| Bugs | `/fix-bug` | `bugfix.md` on `bugfix/<id>-<slug>`, failing `BUG-<id>` test first |
+
+Every skill runs only when you type it; Claude never starts a stage on its own.
+
+## What it adds to your repo
+
+```
+your-app/
+└── architectures/
+    ├── _project.md                  # commands, base branch, host, coverage gates
+    ├── _templates/                  # optional: your team's versions of the templates
+    ├── _ideas/<slug>/idea.md
+    ├── <feature-slug>/              # brd, hld, lld, plan, review + tracker.md
+    ├── small-changes/<slug>/mini-spec.md
+    └── bugfixes/<id>-<slug>/bugfix.md
+```
+
+Plain Markdown, reviewed in the same PR/MR as the code.
+
+## Requirements
+
+- Claude Code with plugin support.
+- git, and a POSIX shell: macOS, Linux, or Git Bash on Windows. The scripts are sh + awk
+  with no other dependencies.
+- For the coverage gate, a test runner that can write lcov (jest, vitest, c8, pytest-cov,
+  go, flutter, and most others).
+
+## Documentation
+
+- [Plugin reference](plugins/featuretale/README.md): every skill, the scripts, gating rules
+- [Changelog](plugins/featuretale/CHANGELOG.md) and [roadmap](plugins/featuretale/ROADMAP.md)
+- [Contributing](CONTRIBUTING.md): layout, tests, releasing
 
 ## License
 
-[MIT](LICENSE). Maintained by [Pradeep Yenkuwale](https://github.com/pradeep-yenkuwale).
-Issues and pull requests are welcome.
+[MIT](LICENSE) © [Pradeep Yenkuwale](https://github.com/pradeep-yenkuwale). Issues and pull
+requests are welcome.
