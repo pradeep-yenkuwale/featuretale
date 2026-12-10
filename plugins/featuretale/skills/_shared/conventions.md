@@ -317,3 +317,45 @@ skill's own steps:
 
 Starting automatically never skips a gate, an approval or a branch confirmation. The
 skill then runs exactly as if the user had typed it.
+
+## 13. Code level: reuse, dependencies and complexity
+
+Applies whenever code is designed (LLD, mini-spec) or written (build, small change, bug
+fix), and the review checks it.
+
+**Reuse before writing.** Before adding anything, search `shared_paths` from `_project.md`
+and the rest of the codebase (Grep for names, literals and similar logic), and reuse or
+extend what exists:
+
+| Level | Rule |
+| --- | --- |
+| Constants | No magic strings or numbers in logic: statuses, event and queue names, error codes, config keys, limits, roles, routes. Use the existing constant or enum; if there is none, add one in the repo's constants location, never a local copy. A literal used twice becomes a constant. |
+| Small functions | Formatting, validation, parsing, mapping, date/ID/money handling: use the existing helper, or extend it. Logic written twice in the same feature is extracted once. |
+| Services | One owner per responsibility. If a service already does it (sending notifications, auth checks, payments, auditing), call it; don't reimplement it in the new module. |
+| Common modules | Code two or more modules need goes into a shared module (one of `shared_paths`) that depends on nothing feature-specific, not into one feature module that the others import. |
+
+**Dependency direction.** Imports point one way: feature modules → shared/common, never
+shared → feature, and never two modules importing each other. A cycle is a design problem:
+fix it by extracting the shared part into a common module, depending on an interface or an
+event instead, or moving the responsibility. Don't hide it with lazy imports, `require`
+inside functions or framework workarounds (e.g. NestJS `forwardRef`) unless the LLD records
+why. `SCRIPTS/code-check.sh deps` runs `cmd_dep_check`: a cycle through a changed file is
+FAIL.
+
+**Complexity.** No function, method or block above `complexity_max` from `_project.md`
+(default 10; strict teams use 5). Measured by `SCRIPTS/code-check.sh complexity` with
+`cmd_complexity`. When a function is over the limit, split it into small, well-named
+functions, reusing existing helpers first, with early returns instead of nested branches,
+and a lookup table or polymorphism instead of long `if`/`switch` chains. Each new
+function does one thing and is reused wherever the same logic appears. Without a tool, keep
+functions small anyway, but report the gate as NOT-EVALUATED (§11); never estimate a score.
+
+**Design patterns: only when the problem has the shape.** Follow the patterns the repo
+already uses (recorded in `_project.md`). Introduce a new one (adapter for an external
+integration, strategy for interchangeable rules, factory, repository...) only when the LLD
+names it with a one-line reason. No speculative abstractions: build what the acceptance
+criteria need.
+
+**Design changes.** A new shared module, a new pattern, or moving code between modules that
+the LLD didn't plan is a design decision: highlight it and ask before doing it (§4.5), and
+log the decision.

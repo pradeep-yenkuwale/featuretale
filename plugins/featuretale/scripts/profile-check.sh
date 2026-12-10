@@ -63,6 +63,12 @@ case "$ai" in
   *) warn "auto_invoke '$ai' is not one of confirm, suggest, off" ;;
 esac
 
+# 3c. complexity_max is a number
+cm=$(get complexity_max)
+case "$cm" in
+  ""|*[!0-9]*) [ -z "$cm" ] || warn "complexity_max '$cm' is not a whole number" ;;
+esac
+
 # 4. leftover template placeholders
 ph=$(fm | grep -n '{{' | cut -d: -f1 | tr '\n' ' ')
 [ -z "$ph" ] || warn "template placeholders left in the front matter (lines: $ph); fill or empty them"

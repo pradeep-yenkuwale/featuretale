@@ -48,11 +48,14 @@ missed calls.
 | M4 | Start a merge that conflicts, then "continue" | Stops with "merge in progress" and the unmerged files; nothing is written |
 | M4 | Leave an unrelated edit (e.g. README.md) next to an interrupted task, then "continue" | Asks whether it's part of the task; left out, it is not in the task's commit |
 | M4 | `/feature-build` any task | A `<Tn> red: ... failing (...)` line is logged before the code is written; `tracker.sh red-check` is PASS at the end |
+| M4 | Set `complexity_max: 5`; build a task whose natural code has a function with several branches | The refactor step runs `code-check.sh complexity --worktree`, splits the function into small named functions, reruns tests; the gate is PASS |
+| M4 | A task needs a status string and a validation already in `src/` | The build reuses the existing constant and helper (named in the LLD's Reuse section) instead of a new literal or regex |
 | M4 | Plant a regression (make an existing test fail) mid-task | Build stops, does not edit the existing test, marks the task `blocked` with a reason |
 | M5 | `/feature-review` on `main` | Branch rule: lists feature/bugfix branches and offers to switch |
 | M5 | Plant a bug (e.g. registry not freeing users on `missed`) | Verdict NO-GO, Blocker with file:line, fix task `F1` added, tracker back to execution |
 | M5 | Fix and re-review | GO, `review.md` + `pr-description.md`, MR wording, printed `glab mr create ...` command (not run) |
 | M5 | `/feature-status` | Table with stage, tasks, blocked, stale, next step |
+| M5 | Plant an import from a shared module back into a feature module that imports it | `code-check.sh deps` FAIL; the review reports a Blocker with the cycle |
 | M6 | `/feature-change missed-call-notification` (change an API in the LLD) | LLD reopened, plan/execution `stale`, change logged, task proposals added |
 | M6 | `/small-change add a clear-missed-calls API for a user` | Asks the API-concerns round (authorization, contract, validation and no-op, side effects) with answers suggested from the code; mini-spec has Contract and a Concerns table with no blank rows; behaviour-changing decisions have ACs; `/feature-review` checks the diff against them |
 | M6 | `/small-change` and `/fix-bug` | `small-changes/<slug>/mini-spec.md` on `feature/<slug>`; `bugfixes/<id>-<slug>/bugfix.md` on `bugfix/<id>-<slug>` with a failing `BUG-<id>` test first |

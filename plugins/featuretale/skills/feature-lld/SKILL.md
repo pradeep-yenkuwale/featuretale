@@ -49,6 +49,10 @@ allowed-tools:
 5. Read `brd.md` and `hld.md`. Then read the **actual code** in every module the HLD names:
    controllers/handlers, services, models/schemas, existing endpoints, tests. The design
    must follow the patterns already there (naming, error format, DTOs, DI, folder layout).
+   Also read `shared_paths` from `_project.md`: the LLD's **Reuse and dependencies**
+   section (conventions §13) names the constants, helpers and services to reuse with their
+   paths, new shared pieces and where they go, the import direction for the touched
+   modules, and any design pattern with a one-line reason.
 6. `tracker.sh set <slug> lld draft --owner "<developer>"`.
 
 ## 2. Interview

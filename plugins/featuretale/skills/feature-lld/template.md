@@ -30,6 +30,23 @@ hld: ./hld.md
 | --- | --- | --- | --- |
 | 1 | `{{src/calls/call.service.ts}}` | {{new / modify / delete}} | {{HLD §3}} |
 
+## 2a. Reuse and dependencies
+
+> Conventions §13. Reuse first; new shared code only where two or more modules need it.
+
+| Kind | Reuse (existing, with path) | Add (new, with path) |
+| --- | --- | --- |
+| Constants / enums | {{`UserStatus` in src/common/constants/user.ts}} | {{`REFUND_REASONS` in src/common/constants/refund.ts}} |
+| Helpers | {{`formatMoney()` in src/common/utils/money.ts}} | {{none}} |
+| Services | {{`NotificationService.send()`}} | {{none}} |
+| Shared modules | {{src/common}} | {{none / module and why}} |
+
+**Import direction:** {{e.g. refunds → payments → common; nothing imports refunds}}.
+Cycle risks and how they're avoided: {{none / extract X into common}}.
+
+**Design patterns:** {{none beyond the repo's existing ones / adapter for the provider
+API, because ...}}
+
 ## 3. API specs
 
 ### 3.1 {{METHOD /path}} (or event `{{name}}`)

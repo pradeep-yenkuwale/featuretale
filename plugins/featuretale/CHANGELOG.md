@@ -5,6 +5,38 @@ MAJOR for breaking changes to the tracker format, file layout or skill names; MI
 skills or stages; PATCH for prompt and script fixes. Teams can pin a version and upgrade on
 purpose.
 
+## [0.3.2] - 2026-12-11
+
+Code-level quality: reuse, no circular dependencies, and a complexity limit.
+
+### Added
+
+- `scripts/code-check.sh complexity|deps`: runs the profile's complexity and
+  circular-dependency commands on the files the branch changed, and reports PASS / FAIL /
+  NOT-EVALUATED. A cycle that only involves untouched files is reported as pre-existing.
+- Profile keys: `shared_paths` (where constants, helpers and common services live),
+  `complexity_max` (default 10; 5 for strict teams), `cmd_complexity`, `complexity_match`,
+  `cmd_dep_check`, with examples for ESLint, flake8, gocyclo, madge and import-linter.
+  `/flow-setup` detects and verifies them; editor-only tools such as CodeMetrics are
+  mapped to the CLI tool for the stack at the same limit. When no tool exists, `/flow-setup` asks once:
+  use what's already there, add a dev dependency (only on yes), or leave the gate
+  unmeasured.
+- Conventions §13: reuse before writing (constants, small functions, services, common
+  modules), one-way dependencies (feature → shared, never back; cycles fixed by
+  extraction, an interface or an event, not workarounds), complexity above the limit split
+  into small reusable functions, and design patterns only where the LLD names them.
+
+### Changed
+
+- The LLD template has a *Reuse and dependencies* section; the plan turns new shared
+  pieces into early tasks; the mini-spec has a *Reuse* line.
+- `/feature-build` runs a reuse check before writing code, and its refactor step replaces
+  magic values with constants, removes duplication, splits functions over
+  `complexity_max`, and checks for new cycles. `/small-change` and `/fix-bug` do the same.
+- `/feature-review` runs both checks and reviews the diff for reuse: duplicated logic or
+  magic values (Major), wrong-direction imports (Major), new cycles (Blocker), unnecessary
+  abstraction (Minor).
+
 ## [0.3.1] - 2026-12-10
 
 Resuming is safer, test-first leaves evidence, and HLD or LLD can be skipped as a recorded

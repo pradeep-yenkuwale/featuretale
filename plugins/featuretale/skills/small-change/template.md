@@ -58,6 +58,8 @@ date: {{date}}
 | --- | --- | --- | --- |
 | `{{item}}` | {{files}} | {{tests or "none"}} | {{high / medium / low}} |
 
+**Reuse:** {{constants, helpers, services to reuse (paths); new shared code and where; none}}
+
 ## Tasks
 
 - [ ] **T1:** {{title}}

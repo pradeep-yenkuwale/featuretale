@@ -60,6 +60,17 @@ Look, don't guess. For each value, note the file that proves it.
   containers, secrets?) and at rules in `CLAUDE.md`/CONTRIBUTING (e.g. "unit specs must not
   reach the DB"). Propose `e2e`, `integration` or `unit-mocked` with that evidence.
 - **Lint/format:** eslint, prettier, ruff, black, golangci-lint, `analysis_options.yaml`.
+- **Shared code (`shared_paths`):** folders that hold constants/enums, utilities/helpers and
+  common services (e.g. `src/common/`, `shared/`, `lib/utils/`, `core/`). List what exists;
+  if nothing does, leave it empty and say so.
+- **Complexity (`cmd_complexity`, `complexity_max`, `complexity_match`):** an existing
+  complexity rule (ESLint `complexity`, flake8 C901, gocyclo, a metrics plugin) and its
+  limit. Build the command from the template examples so it runs on `<files>` and exits
+  non-zero over `<max>`. If the developer uses an editor extension such as CodeMetrics,
+  that can't run in a terminal: use the CLI tool for the stack at the same limit, and note
+  that its scores can differ slightly from the extension's.
+- **Circular dependencies (`cmd_dep_check`):** madge (JS/TS), import-linter (Python), or
+  nothing needed (Go and Dart refuse import cycles at compile time).
 - **Git:** `git remote get-url origin`, `${CLAUDE_PLUGIN_ROOT}/scripts/git-host.sh info`,
   `git symbolic-ref --short refs/remotes/origin/HEAD`, local branches.
 - **Layout:** top-level source folders, main modules (name + one-line purpose from their
@@ -80,6 +91,10 @@ pre-filled from detection):
   `e2e`, `integration` or `unit-mocked`? (suggest the detected level with its evidence)
 - Git host override, if the remote is neither GitHub nor GitLab (self-hosted).
 - Commit convention, if the log shows one different from `feat(<slug>): <task-id> <title>`.
+- Maximum complexity for a function, method or block? (suggest `10`; `5` for strict teams,
+  e.g. CodeMetrics users) and the command that measures it (suggest the detected one).
+- Where do shared constants, utilities and common services live (`shared_paths`)? And how
+  should circular dependencies be checked (`cmd_dep_check`)?
 - When someone asks for work without typing a command, should Claude offer the matching
   featuretale skill? `confirm` (ask first, default), `suggest` (name the command only) or
   `off`. Stored as `auto_invoke`.
@@ -93,6 +108,26 @@ If the user agrees to verification, run each command once and record `yes` or
 Record `coverage_verified: yes`, or `no: <reason>`. If per-line data can't be produced,
 set `coverage_detail: ""` and say plainly in the profile that the changed-line gate will
 report NOT-EVALUATED. Don't write a gate as if it will be measured when it won't be.
+
+**Complexity and dependency checks (ask before running):** run `cmd_complexity` once with
+`<files>` set to two or three real source files and `<max>` to the chosen limit. Check that
+it runs, that its output lines contain the file paths (e.g. ESLint needs `--format unix`),
+and that it exits non-zero when something is over the limit. If the command also reports
+unrelated problems, set `complexity_match` (e.g. `complexity`). Run `cmd_dep_check` once
+the same way. A command that doesn't work is left `""`, and its gate reports NOT-EVALUATED.
+
+**No tool found (ask once, don't decide for the user).** If the repo has no complexity tool,
+or no circular-dependency tool where one is needed, ask with options, recommended first:
+
+- **Use what's already there** (only when it exists): e.g. ESLint's built-in `complexity`
+  rule when ESLint is already a dev dependency. Nothing to install.
+- **Add a dev dependency** for the stack (e.g. `flake8`, `gocyclo`, `madge`,
+  `import-linter`): show the exact change (package file, command) and add it only on yes.
+  Never install anything without that yes.
+- **Leave it unmeasured:** keep the key `""`; the gate reports NOT-EVALUATED with a reason,
+  and the rule still guides how code is written.
+
+Record the answer in the profile's *Assumptions and open questions* if it is "leave it".
 
 ## 4. Produce
 

@@ -334,5 +334,40 @@ expect_rc 0 "valid auto_invoke is OK" PC
 rm architectures/_project.md
 expect_rc 2 "missing profile exits 2" PC
 
+echo "code-check.sh"
+CC() { sh "$S/code-check.sh" "$@"; }
+new_repo "$WORK/codecheck" ""
+mkdir -p src tools architectures
+printf 'old\n' > src/old.js
+cat > tools/fake-cc.sh <<'FAKE'
+max=$1; shift; rc=0
+for f in "$@"; do n=$(grep -n COMPLEX "$f" | head -1 | cut -d: -f1); [ -n "$n" ] && { echo "$f:$n:1 complexity 7 > $max"; rc=1; }; done
+exit $rc
+FAKE
+printf '[ -f src/cycle ] && { cat src/cycle; exit 1; }\nexit 0\n' > tools/fake-deps.sh
+printf -- '---\nbase_branch: main\ncomplexity_max: 5\ncmd_complexity: "sh tools/fake-cc.sh <max> <files>"\ncmd_dep_check: "sh tools/fake-deps.sh"\n---\n' > architectures/_project.md
+git add . && git commit -qm init && git switch -qc feature/code-check-demo
+expect_rc 2 "complexity with no changed source is NOT-EVALUATED" CC complexity
+printf 'simple\n' > src/a.js && git add . && git commit -qm a
+expect_rc 0 "complexity within limit is PASS" CC complexity
+printf 'COMPLEX\n' > "src/b c.ts"
+expect_rc 1 "complexity above limit is FAIL (worktree)" CC complexity --worktree
+CC complexity --worktree | grep -q "^src/b c.ts:1:1 complexity 7 > 5" && ok "names the file and substitutes <max>" || bad "names the file and substitutes <max>"
+expect_rc 0 "no cycles is PASS" CC deps
+printf 'old.js > other.js > old.js\n' > src/cycle
+expect_rc 2 "pre-existing cycle is NOT-EVALUATED" CC deps
+printf 'src/a.js > old.js > src/a.js\n' > src/cycle
+expect_rc 1 "cycle through a changed file is FAIL" CC deps
+sed 's/cmd_complexity: .*/cmd_complexity: "nosuchtool <files>"/' architectures/_project.md > p.x && mv p.x architectures/_project.md
+expect_rc 2 "missing complexity tool is NOT-EVALUATED" CC complexity
+echo 'echo "src/a.js:1:1: x is unused [Error/no-unused-vars]"; exit 1' > tools/lint.sh
+printf -- '---\nbase_branch: main\ncomplexity_max: 5\ncmd_complexity: "sh tools/lint.sh <files>"\ncomplexity_match: "complexity"\ncmd_dep_check: "sh tools/fake-deps.sh"\n---\n' > architectures/_project.md
+expect_rc 0 "complexity_match ignores unrelated lint errors" CC complexity
+echo 'echo "src/a.js:1:1: fn has a complexity of 7 [Error/complexity]"; exit 1' > tools/lint.sh
+expect_rc 1 "complexity_match keeps complexity findings" CC complexity
+sed '/cmd_dep_check/d' architectures/_project.md > p.x && mv p.x architectures/_project.md
+expect_rc 2 "no cmd_dep_check is NOT-EVALUATED" CC deps
+expect_rc 64 "unknown check is a usage error" CC lint
+
 printf '\n%s passed, %s failed\n' "$pass" "$fail"
 [ "$fail" = 0 ]

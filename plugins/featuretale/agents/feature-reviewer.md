@@ -43,7 +43,11 @@ Judge it only against the spec docs and the checklist you are given.
    that absorbed it, or mark them NOT-EVALUATED with the skip reason. Scan the diff for
    that stage's signs (conventions §4.9); each one with no `skip-check:` log line and no
    "Despite:" note in the skip reason is a Major finding, with file:line.
-8. Give every checklist item a result: **PASS**, **FAIL** or **NOT-EVALUATED**. When the
+8. Code level (conventions §13): treat the caller's `code-check.sh` results as facts. In the
+   diff, look for reimplemented helpers or services (search the repo for the existing one
+   and cite it), magic strings and numbers, logic duplicated within the branch, imports
+   from shared code into feature code, and abstractions the LLD didn't ask for.
+9. Give every checklist item a result: **PASS**, **FAIL** or **NOT-EVALUATED**. When the
    reference doc defines nothing to compare against (no metrics in the HLD, no migrations,
    no ACs), the item is NOT-EVALUATED with that reason, never PASS. Copy the caller's
    mechanical results as given; don't upgrade a NOT-EVALUATED.

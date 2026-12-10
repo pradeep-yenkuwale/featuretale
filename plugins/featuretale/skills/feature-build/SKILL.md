@@ -81,11 +81,25 @@ For each selected task, re-read **only** that task in `plan.md` and the LLD sect
    If a new test passes straight away, the behaviour already exists: stop and tell the
    developer (the task may be unnecessary, or the test may not test what it should), and
    log `<Tn> red: not observed (<why>)` if they decide to go on.
-5. **Green:** implement the minimum change that follows the LLD. Run the task's verify command.
+5. **Green:** first the reuse check (conventions §13): search `shared_paths` and the
+   codebase for constants, helpers and services that already do part of the job, and use
+   them; anything the LLD planned as new shared code goes where it said. Then implement
+   the minimum change that follows the LLD, with imports only in the allowed direction.
+   Run the task's verify command. A new shared module, pattern or cross-module move the
+   LLD didn't plan: stop and ask (§13 "Design changes").
 6. **Regression:** rerun the baseline tests. Any test that passed before and fails now is a
    regression: fix it, or stop. **Never edit or delete an existing test to make it pass
    without asking.**
-7. **Refactor:** clean up within the task's scope; rerun verify + baseline.
+7. **Refactor:** clean up within the task's scope:
+   - replace magic strings and numbers with constants; extract logic duplicated within
+     the feature, or duplicating an existing helper or service, onto the shared code;
+   - `${CLAUDE_PLUGIN_ROOT}/scripts/code-check.sh complexity --worktree`: split any
+     function the task added or changed that is above `complexity_max` into small,
+     reusable functions (§13). Functions over the limit that the task didn't touch are
+     logged as suggestions, not rewritten;
+   - `${CLAUDE_PLUGIN_ROOT}/scripts/code-check.sh deps --worktree`: a FAIL means this task
+     created a cycle; fix it the §13 way before committing;
+   - rerun verify + baseline.
 8. **Lint:** run `cmd_lint` if defined.
 9. **Commit:** the task's status goes in the same commit as its code. A commit cannot
    contain its own SHA, so the SHA is recorded right after and rides along with the next
@@ -159,8 +173,9 @@ When every task is `done`:
 
 1. Run the full suite (`cmd_test`) and coverage (`cmd_coverage`) once, then
    `${CLAUDE_PLUGIN_ROOT}/scripts/changed-coverage.sh` and
-   `${CLAUDE_PLUGIN_ROOT}/scripts/ac-coverage.sh architectures/<slug>/brd.md` and
-   `${CLAUDE_PLUGIN_ROOT}/scripts/tracker.sh red-check <slug>`. Report each result as
+   `${CLAUDE_PLUGIN_ROOT}/scripts/ac-coverage.sh architectures/<slug>/brd.md`,
+   `${CLAUDE_PLUGIN_ROOT}/scripts/tracker.sh red-check <slug>`, and
+   `${CLAUDE_PLUGIN_ROOT}/scripts/code-check.sh complexity` and `... deps`. Report each result as
    PASS / FAIL / NOT-EVALUATED (conventions §11). A coverage or AC FAIL means work is left:
    add the missing tests before handing over to review. A red-check FAIL can't be fixed
    after the fact: say which tasks have no red evidence; the review reports it.

@@ -1,6 +1,6 @@
 ---
 # featuretale project profile. Scripts read the keys in this front matter; keep one key per line.
-featuretale_version: 0.3.1
+featuretale_version: 0.3.2
 updated: {{date}}
 base_branch: main
 git_host: {{github|gitlab}}
@@ -38,6 +38,26 @@ ac_test_level: {{e2e | integration | unit-mocked}}
 ac_test_level_evidence: "{{why this level: e.g. 'test/ e2e needs a running app; unit specs must not reach DB/Redis/Kafka (CLAUDE.md)'}}"
 # Optional: space-separated folders that hold tests (default: detected by name)
 test_paths: ""
+# Where shared code lives, so builds reuse it and put new shared pieces there (space-separated):
+# constants/enums, utilities/helpers, common services. Empty if the repo has none yet.
+shared_paths: "{{e.g. src/common/constants src/common/utils src/common/services}}"
+# Code complexity: the highest allowed complexity of any function, method or block.
+# <files> = changed source files, <max> = complexity_max. The command must exit non-zero
+# when something is over the limit. Leave "" if no tool is available (gate: NOT-EVALUATED).
+#   js/ts:  npx eslint --format unix --rule 'complexity: [error, <max>]' <files>   (complexity_match: complexity)
+#   python: flake8 --select C901 --max-complexity <max> <files>
+#   go:     gocyclo -over <max> <files>
+#   other:  any tool that prints file paths and exits non-zero over the limit
+# complexity_match: only output lines matching this regex count (use it when the command
+# also reports unrelated problems, e.g. ESLint with the project's other rules).
+complexity_max: 10
+cmd_complexity: "{{e.g. npx eslint --format unix --rule 'complexity: [error, <max>]' <files>}}"
+complexity_match: ""
+# Circular dependencies: must exit non-zero when it finds a cycle. Go and Dart reject
+# import cycles at compile time, so cmd_build covers them; leave "" there.
+#   js/ts:  npx madge --circular --extensions ts,tsx,js src
+#   python: lint-imports        (import-linter contracts)
+cmd_dep_check: "{{e.g. npx madge --circular --extensions ts src}}"
 # Gates used by /feature-review
 gate_ac_tested: 100
 gate_changed_line_coverage: 90

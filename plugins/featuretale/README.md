@@ -108,6 +108,9 @@ Typing `/feature-` lists the whole flow in order.
 - **AI suggestions.** Each doc ends with 3–7 improvement ideas you mark accept / reject / later.
 - **Test-first build.** Each task: baseline tests → failing test (logged as red evidence) →
   code → regression check → one commit. Stops on a red baseline, two failed attempts, or a needed design change.
+- **Clean code, measured.** Each task reuses existing constants, helpers and services before
+  writing new ones, keeps imports one-way (no circular dependencies), and splits any
+  function above `complexity_max` into small reusable functions; `code-check.sh` measures both.
 - **Independent review.** `/feature-review` runs the `feature-reviewer` subagent on the docs and
   the diff only, and returns GO / NO-GO. NO-GO adds fix tasks and sends the feature back to build.
 - **GitHub and GitLab.** The host is detected from `origin`: GitHub uses PR and `gh`, GitLab
@@ -142,6 +145,7 @@ All in `scripts/`, POSIX sh + awk, no other dependencies (macOS, Linux, Git Bash
 | `check-branch.sh` | parse `feature/<slug>` / `bugfix/<id>-<slug>`, `--list`, `--slug`, `--clean`, `--exists`, `--git-state` (merge/rebase in progress), `--merged` (work already merged, any merge style) |
 | `changed-coverage.sh` | changed-line coverage from `git diff` + lcov → PASS / FAIL / NOT-EVALUATED |
 | `ac-coverage.sh` | a named test exists for every `AC-n` in a spec (`--bug <id>` for bug fixes) |
+| `code-check.sh` | `complexity` (no function over `complexity_max`) and `deps` (no new circular dependencies) on changed files |
 | `profile-check.sh` | profile drift: version, missing keys, placeholders, stale commands |
 
 Every gate reports **PASS**, **FAIL** or **NOT-EVALUATED** with a reason. A check that has

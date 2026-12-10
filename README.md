@@ -84,6 +84,9 @@ and trivial edits never trigger a flow, so it stays out of the way for small thi
   The failing run is logged as evidence, and the review checks it is there for every task.
 - **Measured gates.** Changed-line coverage and "a named test for every acceptance criterion"
   are computed by scripts, not estimated. A gate that can't be measured says so.
+- **Clean, reusable code.** Before writing, each task reuses existing constants, helpers and
+  services; imports stay one-way, so no circular dependencies; any function above your
+  complexity limit (e.g. 5) is split into small reusable functions. Both are checked by script.
 - **Independent review.** A separate reviewer subagent sees only the docs and the diff and
   returns GO or NO-GO with `file:line` findings.
 - **GitHub and GitLab.** PR and `gh`, or MR and `glab`, detected from `origin`. featuretale

@@ -75,7 +75,15 @@ On `git log <base>..HEAD` and `git diff <base>...HEAD`:
 6. **Hygiene in the diff:** secrets (keys, tokens, passwords, private URLs), debug output
    (`console.log`, `print(`, `debugger`), new `TODO`/`FIXME`, commented-out code, unrelated
    files, commit messages not following the convention.
-7. **Migrations:** each has a down/rollback path. No migrations in the diff → NOT-EVALUATED
+7. **Code level:** `${CLAUDE_PLUGIN_ROOT}/scripts/code-check.sh complexity --base <base>` and
+   `... deps --base <base>`; copy each result. Complexity over the limit in a function the
+   branch added or changed is a **Major** finding; over the limit only in untouched
+   functions of a changed file is a Minor note. A cycle through a changed file is a
+   **Blocker**. Then read the diff for reuse (conventions §13): duplicated helper or service
+   logic, or a magic string/number where a constant exists → **Major**, citing the
+   existing `file:line`; an import in the wrong direction → **Major**; an unnecessary
+   abstraction → Minor.
+8. **Migrations:** each has a down/rollback path. No migrations in the diff → NOT-EVALUATED
    ("no migrations"), shown as n/a.
 
 **Every check gets PASS, FAIL or NOT-EVALUATED** (conventions §11). A check that has nothing

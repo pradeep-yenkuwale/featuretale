@@ -62,6 +62,20 @@ a Blocker.
 - [ ] Tests assert behaviour, not implementation details; no sleeps/flaky timing.
 - [ ] Impact-map items: each has passing tests after the change (tick per item in review.md).
 
+## 4a. Reuse, dependencies and complexity (conventions §13)
+
+- [ ] No function, method or block the branch added or changed is above `complexity_max`
+      (`code-check.sh complexity`). Over the limit → Major.
+- [ ] No new circular dependency (`code-check.sh deps`); imports go feature → shared, never
+      back. A cycle through changed files → Blocker; a wrong-direction import → Major.
+- [ ] No duplicated logic: existing helpers and services are reused, not reimplemented;
+      logic repeated within the feature is extracted. Duplication → Major (cite the
+      existing `file:line`).
+- [ ] No magic strings or numbers where a constant or enum exists or the value repeats → Major.
+- [ ] New shared code sits in `shared_paths` and depends on nothing feature-specific.
+- [ ] Design patterns are the repo's existing ones or named in the LLD; unnecessary
+      abstraction → Minor.
+
 ## 5. Hygiene
 
 - [ ] No secrets, keys, tokens or credentials.

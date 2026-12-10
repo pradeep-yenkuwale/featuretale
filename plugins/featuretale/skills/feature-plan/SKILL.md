@@ -46,7 +46,10 @@ BRD/HLD/LLD, record it as an Open question and suggest `/feature-change`. Don't 
    into tasks, re-check the signs for each skipped stage (conventions §4.9 "Keep
    checking") and highlight any task that hits one before planning around it.
    If `plan` is `approved` → `/feature-change`. If `draft`/`in_review` → offer to resume. If it is `stale`, read the tracker log for the upstream change, update this doc for it only (add a Change history entry), set it `in_review`, and go straight to approval (re-confirmation).
-5. Read `brd.md`, `hld.md`, `lld.md` in full. `tracker.sh set <slug> plan draft`.
+5. Read `brd.md`, `hld.md`, `lld.md` in full. `tracker.sh set <slug> plan draft`. New
+   shared pieces from the LLD's *Reuse and dependencies* section (constants, helpers,
+   common services) become their own early tasks, so later tasks reuse them instead of
+   each writing a local copy.
 
 ## 2. Interview
 
