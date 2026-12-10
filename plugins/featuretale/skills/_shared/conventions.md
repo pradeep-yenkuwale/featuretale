@@ -82,6 +82,58 @@ AI suggestions) even if the team template leaves them out.
 6. **Branch.** Feature docs and code live on `feature/<slug>`. If the current branch is
    different, offer to switch (`git switch feature/<slug>`), only after a yes and never
    with uncommitted changes (`SCRIPTS/check-branch.sh --clean`).
+7. **Git state.** Before a skill writes anything (docs, code, commits, branch switches),
+   run `SCRIPTS/check-branch.sh --git-state`. If a merge, rebase, cherry-pick, revert or
+   bisect is in progress, or files are unmerged, stop and tell the user to finish or abort
+   it. Never write on top of it.
+8. **Resuming a draft.** If a stage doc (`brd.md`, `hld.md`, `lld.md`, `plan.md`,
+   `review.md`, `mini-spec.md`, `bugfix.md`) already exists, committed or not, it is the
+   starting point: show what it already covers and continue from it. Never regenerate it
+   from scratch or overwrite uncommitted edits without an explicit yes.
+9. **Skipping a stage.** A person may decide a feature doesn't need its own HLD or LLD
+   (e.g. one module, no new components, the design fits in the next doc). This is a
+   recorded decision, not an override:
+   - **Skippable:** `hld` and `lld` only. `brd` holds the acceptance criteria every test and
+     review depends on (no BRD → use `/small-change`). `plan` holds the tasks the build
+     runs (it can be short). `execution` and `review` are never skipped.
+   - **Ask first.** When the user says "skip the HLD", "go straight to the LLD", "no design
+     needed", or starts a later stage while an earlier one isn't approved, offer the
+     choice: **skip** (recorded), **write it** (normal flow), or **override** (one-off,
+     the stage stays open). Ask why and who decides (the stage owner: tech lead for the
+     HLD, developer with tech-lead review for the LLD).
+   - **Check before skipping.** Read the BRD (and the HLD, for an LLD skip) and the code it
+     touches, and look for the signs below. List every sign found with its evidence (story
+     or AC id, file) and ask: skip anyway, or write the stage. Highlight; never refuse.
+
+     | Skipping | Signs the stage is needed |
+     | --- | --- |
+     | `hld` | a new service, data store, queue or topic; a new external integration; another team involved; auth, PII or permission changes; performance or scale targets in the KPIs or ACs; new infrastructure or deployment changes; changes across several services |
+     | `lld` | a new or changed public API; a schema change or migration; a state machine or status transitions; concurrency, retries or idempotency; changes across several modules; a new error-handling contract |
+
+     Skipped anyway → put the signs in the reason: `--reason "<why>. Despite: <sign> (<evidence>), ..."`.
+   - **Record:** `tracker.sh set <slug> <stage> skipped --by "<name>" --reason "<why>"`
+     (`--self` if that person is the one running the flow). It needs a name and a reason,
+     counts as approved for the next gate, advances `current_stage`, and is logged. To skip
+     both, skip `hld` then `lld`. An approved stage can't be skipped: use `/feature-change`.
+   - **The next doc absorbs the essentials.** HLD skipped → `lld.md` starts with a short
+     *Architecture notes* section: components touched, data flow, integrations, security
+     and observability decisions. LLD skipped → `plan.md` adds the impact map and, per
+     task, the exact interfaces it changes (API shape, schema, error cases). Both skipped →
+     `plan.md` carries both.
+   - **Keep checking.** Every later stage (LLD, plan, build, review) re-checks the same
+     signs against what it is actually doing. When one appears that the skip didn't
+     account for (e.g. a build task needs a new table, or an event another service
+     consumes), **stop before writing that part** and highlight it: "This feature skipped
+     the HLD, but T4 adds <sign>. That is an HLD-level decision." Offer: **write the stage
+     now** (reopen it through `/feature-change`), **record the decision** in the absorbing
+     section (*Architecture notes* or the plan's design notes), or **continue** as an
+     accepted risk. Log the outcome either way:
+     `tracker.sh log <slug> "skip-check: <stage> skipped, but <task or doc> needs <sign>; decision: <write it | recorded in notes | accepted risk> by <name>"`.
+   - **Review:** checks that compare against a skipped doc use the section that absorbed
+     it. Where nothing covers them, they are NOT-EVALUATED with "HLD skipped: <reason>"
+     (§11), never PASS.
+   - **Un-skip:** `tracker.sh set <slug> <stage> draft` reopens it any time. If later stages
+     are already approved, do it through `/feature-change` so they're marked stale.
 
 ## 5. Interview protocol (every stage)
 
@@ -166,6 +218,16 @@ featuretale never pushes, and never opens a PR/MR by itself: it prints the comma
   is missing, the AC gate reports NOT-EVALUATED with "no ac_test_level in profile".
 - Check AC tests with `SCRIPTS/ac-coverage.sh <brd.md|mini-spec.md>` (bug fixes:
   `--bug <id>`). It proves the named tests exist; the test run proves they pass.
+- **Red evidence (test first).** When a task's new tests are run before the code exists,
+  record the failing run before writing the code: features
+  `tracker.sh log <slug> "<Tn> red: <tests> failing (<short reason>)"`, small changes a
+  `<Tn> red: ...` line in the mini-spec Log, bug fixes the failing output in `bugfix.md`.
+  The reason must be the missing behaviour (e.g. "404, no handler"), not a typo or an
+  import error. If a new test passes at once, or the code was written before the test
+  (e.g. a resumed task), log `<Tn> red: not observed (<why>)`. Never write a red line
+  for a run that didn't happen. `SCRIPTS/tracker.sh red-check <slug>` reports PASS (every
+  done task has a red line), FAIL (one is missing) or NOT-EVALUATED (only "not observed"
+  lines, or no done tasks).
 - Check changed-line coverage with `SCRIPTS/changed-coverage.sh` after running
   `cmd_coverage`. It reads `coverage_detail` (lcov) and `gate_changed_line_coverage` from
   the profile. Never estimate coverage by reading code or from per-file totals.
@@ -217,6 +279,7 @@ skill's own steps:
    | Status questions ("where are we", "what's next", "what's blocked") | `/feature-status` (no question asked) |
    | "Continue", "resume", "where was I", "next step", or carrying on with work in progress | `/feature-continue`; it finds the work and where it stopped, then hands off |
    | A specific next action on the current feature ("implement T3", "write the LLD") | that stage's skill directly |
+   | "Skip the HLD", "go straight to the LLD", "no design needed" | the stage the user wants next; it records the skip (§4.9) |
    | The request changes something an approved doc defines (a requirement, an API, a schema, the plan) | `/feature-change` |
    | Existing behaviour is wrong compared with what was intended or documented: error, crash, regression, stack trace | `/fix-bug` |
    | Undecided: "what if", "how could we", "options for" | `/feature-idea` |

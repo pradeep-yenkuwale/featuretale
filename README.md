@@ -11,11 +11,77 @@ tracker that any developer or agent can pick up from.
 idea → BRD → HLD → LLD → plan → test-first build → independent review → close
 ```
 
+## Why featuretale
+
+AI coding agents are fast at writing code. On real features, speed isn't usually the
+problem. These are:
+
+| Without a process | With featuretale |
+| --- | --- |
+| The agent jumps straight to code from a one-line prompt and fills the gaps with guesses. | Each stage interviews the right person first. Anything nobody answered is listed as an assumption, never written as fact. |
+| Requirements and design live in a chat that's gone tomorrow. | The BRD, design, plan and every decision are Markdown files in your repo, reviewed in the same PR/MR as the code. |
+| A new session, or a teammate, starts from zero. | `tracker.md` records the stage, each task, and every decision and override. `/feature-continue` picks up exactly where the work stopped, even mid-task. |
+| "Done, all tests pass" is the agent grading its own work. | Gates are measured by scripts: changed-line coverage, a named test for every acceptance criterion, a logged failing run before each task's code. A gate that can't be measured says NOT-EVALUATED instead of passing quietly. |
+| Tests get written after the code, if at all. | Every task runs baseline, failing test, code, regression check, then one commit. Existing tests are never weakened to make them pass. |
+| The same agent that wrote the code reviews it. | An independent reviewer subagent sees only the docs and the diff, and returns GO or NO-GO with `file:line` findings. |
+| Scope and design drift silently during the build. | Approved docs are read-only. Changes go through `/feature-change`, which reopens the stage, marks later work stale and logs why. |
+| One process for everything: too heavy for a bug fix, too light for a platform feature. | Tracks sized to the work: the full flow, a one-page `/small-change`, a `/fix-bug` that starts with a failing test, and recorded skips for design stages a feature doesn't need. |
+
+## How it helps
+
+### For an organization
+
+- **Use AI coding without losing control.** Agents speed up delivery, but people still
+  approve every stage, every gate is measured, and every override or skipped step is
+  logged with a name and a reason. Leadership can allow AI-assisted development with
+  clear guardrails instead of banning it or hoping for the best.
+- **One way of delivering, across teams and repos.** Every feature follows the same
+  stages, templates and definition of done. Teams can still adapt the templates
+  (`architectures/_templates/`), so a common process doesn't mean one-size-fits-all.
+- **Knowledge stays when people leave.** Why a feature was built, what was decided, what
+  was rejected and what changed later is in the repo next to the code, not in someone's
+  head or an expired chat.
+- **Faster onboarding and handover.** A new developer reads `architectures/<feature>/` and
+  the tracker instead of reverse-engineering the code. Work can move between people, or
+  between a person and an agent, mid-feature.
+- **Less rework, fewer surprises in review.** Requirements and design are agreed before code,
+  the impact map lists what existing code could break, and the review checks the change
+  against the agreed docs. Problems surface while they're cheap to fix.
+- **Traceability and audit.** Each acceptance criterion maps to a named test, each task to a
+  commit, each approval to a person. That trail helps with compliance questions, incident
+  reviews and "why does it work this way?"
+- **Visible progress.** `/feature-status` shows every feature's stage, tasks, blockers and
+  stale docs across branches, without a separate tracking tool.
+
+### For an individual developer
+
+- **Start without a blank page.** Turn a rough idea into options, a BRD and a design through
+  guided questions, with suggestions drawn from your own codebase.
+- **Ship with confidence.** Test-first tasks, a regression check on every task and an
+  independent review mean fewer "it worked on my machine" moments after merge.
+- **Stop and resume freely.** Close the laptop mid-task; tomorrow, "continue" picks up the
+  exact task and step, with your uncommitted work kept.
+- **Hand the agent bigger work safely.** The process stops the agent at the points where it
+  would otherwise guess: design changes, red baselines, skipped steps that turn out to be
+  needed, failing tests it might be tempted to "fix" by weakening them.
+- **Write less paperwork.** The docs are drafted for you from the interview and the code;
+  you review and approve. Small changes and bug fixes get lighter tracks.
+- **Learn a professional workflow.** Requirements, design, test-first development and code
+  review, practised on your own projects with the reasoning written down.
+
+**Not a fit** for throwaway scripts, one-off experiments, or repos with no tests and no
+plan to add any. featuretale's gates need a test runner to measure anything. Questions
+and trivial edits never trigger a flow, so it stays out of the way for small things.
+
+## How it works
+
 - **Nothing starts early.** Each stage waits until the one before it is approved by a person.
-  Overrides are allowed, and every one is logged with a reason.
+  Overrides are allowed, and every one is logged with a reason. Small features can skip the
+  HLD or LLD as a recorded decision.
 - **Asks before it writes.** Every stage interviews the right person with a fixed question
   set. What nobody answered goes under Assumptions, never into the doc as fact.
 - **Tests first, every task.** Baseline, failing test, code, regression check, one commit.
+  The failing run is logged as evidence, and the review checks it is there for every task.
 - **Measured gates.** Changed-line coverage and "a named test for every acceptance criterion"
   are computed by scripts, not estimated. A gate that can't be measured says so.
 - **Independent review.** A separate reviewer subagent sees only the docs and the diff and

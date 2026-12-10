@@ -80,7 +80,9 @@ recommend `/feature-brd`.
 
 ## 4. Build (same rules as /feature-build)
 
-For each task: baseline tests for touched code (stop on red) → write failing tests → implement
+For each task: baseline tests for touched code (stop on red) → write failing tests, run
+them, and log `<Tn> red: <tests> failing (<reason>)` in the mini-spec Log before any code
+(conventions §10) → implement
 → verify → rerun baseline (no regressions; never edit existing tests to pass without asking)
 → lint → commit `feat(<slug>): <Tn> <title>` → tick the task in the mini-spec with the SHA.
 Stop rules: tests fail twice, or the change outgrows the mini-spec → mark the task

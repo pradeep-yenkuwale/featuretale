@@ -37,7 +37,10 @@ allowed-tools:
 3. Resolve the slug from `$ARGUMENTS`; with none, run `find-features.sh` and ask.
 4. Make sure you are on `feature/<slug>` (conventions §4.6).
 5. Gate: `tracker.sh get <slug>`. `brd` must be `approved`, otherwise stop and say what is
-   missing (or take an `override` with a reason). If `hld` is already `approved`, point to
+   missing (or take an `override` with a reason). If the user says the feature doesn't
+   need an HLD, don't write one: run the skip check first (conventions §4.9: list any
+   signs in the BRD and code that an HLD is needed, and ask), then record the skip and
+   point to `/feature-lld <slug>`. If `hld` is already `approved`, point to
    `/feature-change <slug>` and stop. If it is `draft`/`in_review`, offer to resume. If it is `stale`, read the tracker log for the upstream change, update this doc for it only (add a Change history entry), set it `in_review`, and go straight to approval (re-confirmation).
 6. Read `brd.md` in full. Scan the current architecture: README, service/module folders
    from `_project.md`, other `architectures/*/hld.md`, infra files (docker-compose, k8s,

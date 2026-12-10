@@ -5,6 +5,58 @@ MAJOR for breaking changes to the tracker format, file layout or skill names; MI
 skills or stages; PATCH for prompt and script fixes. Teams can pin a version and upgrade on
 purpose.
 
+## [0.3.1] - 2026-12-10
+
+Resuming is safer, test-first leaves evidence, and HLD or LLD can be skipped as a recorded
+decision.
+
+### Added
+
+- **Test-first evidence.** Before writing a task's code, the build logs the failing run
+  (`<Tn> red: <tests> failing (<reason>)`); small changes log it in the mini-spec, bug
+  fixes already record the failing output. `tracker.sh red-check <slug>` reports PASS /
+  FAIL / NOT-EVALUATED, `/feature-build` runs it at the end, and the review treats a done
+  task with no red evidence as a Major finding. "Not observed" (a test that passed at
+  once, or code written before the test) is NOT-EVALUATED with its reason.
+- **Skipping a stage.** `tracker.sh set <slug> hld|lld skipped --by <name> --reason "<why>"`
+  records that a feature doesn't need its own HLD or LLD. It needs a name and a reason,
+  counts as approved for the next gate, survives stale marking, and can be reopened.
+  BRD and plan can't be skipped. The next doc absorbs the essentials (*Architecture notes*
+  in the LLD, an impact map and per-task interfaces in the plan), and the review checks
+  against those or reports NOT-EVALUATED with the skip reason. Asking to skip ("go
+  straight to the LLD") is routed to the stage the user wants next.
+- **Skip check.** Before a skip is recorded, the model lists signs in the BRD and code that
+  the stage is needed (new service, store, integration, auth change, scale targets for an
+  HLD; new API, migration, state machine, concurrency for an LLD) and asks; skipping anyway
+  records the signs in the reason. Later stages keep checking: when the LLD, plan or a
+  build task hits a sign the skip didn't account for, it stops before that part and asks
+  (write the stage, record the decision, or accept the risk), and logs the outcome. The
+  review flags any sign in the diff with no recorded decision as a Major finding.
+
+- `check-branch.sh --git-state`: reports a merge, rebase, cherry-pick, revert or bisect in
+  progress, and unmerged files. Every skill checks it before writing (conventions §4.7).
+- `check-branch.sh --merged <branch> [base]`: detects work already merged into the base
+  branch, whatever the merge style (merge, squash or fast-forward), by finding its
+  featuretale doc on the base branch.
+- `/feature-continue` interviews the user (`questions.md`): which work (current branch
+  first), switching branches with uncommitted changes, pulling when behind, whether the
+  summary matches where they stopped, which of several interrupted tasks to resume, what to
+  do with unrelated changes, decisions for blocked tasks, and changes made outside
+  featuretale since the last session.
+
+### Changed
+
+- `/feature-continue` stops on an unfinished merge or rebase, points merged work to
+  `/feature-close`, re-runs an interrupted review, groups uncommitted changes (task files,
+  doc drafts, tracker, other), and is strictly read-only (tracker `get`, `tasks`,
+  `validate` only).
+- `/feature-build` resume (§3a): detects an interrupted commit step (a task `done` without a
+  SHA, or a commit already made) and records or finishes it instead of redoing the task;
+  asks which task to resume when several are in progress; keeps unrelated changes out of
+  the task's commit.
+- Conventions §4.8: an existing stage doc, committed or not, is always the starting point;
+  never regenerated or overwritten without a yes.
+
 ## [0.3.0] - 2026-12-10
 
 Work picks up where it stopped, even in a new session.

@@ -12,6 +12,13 @@
 #                                            3-5 words, no ticket number. Bugfix slugs: 2-6 words.
 #   check-branch.sh --clean                  Exit 0 if the working tree is clean, else 1 and list changes.
 #   check-branch.sh --exists <branch>        Exit 0 if a local or remote branch with that name exists.
+#   check-branch.sh --git-state              Exit 0 and print "ok" when no merge, rebase, cherry-pick,
+#                                            revert or bisect is in progress and nothing is unmerged;
+#                                            else exit 1 and print one line per problem.
+#   check-branch.sh --merged <branch> [base] Exit 0 if the branch's featuretale doc (tracker.md,
+#                                            mini-spec.md or bugfix.md) is on the base branch (local or
+#                                            origin), i.e. the work was merged (any merge style).
+#                                            Base defaults to git-host.sh base.
 
 set -eu
 
@@ -78,8 +85,48 @@ case "${1:-}" in
       printf 'remote\n'; exit 0
     fi
     exit 1 ;;
+  --git-state)
+    git rev-parse --git-dir >/dev/null 2>&1 || die "not a git repository"
+    problems=""
+    gp() { git rev-parse --git-path "$1"; }
+    [ -f "$(gp MERGE_HEAD)" ] && problems="${problems}merge in progress (finish it or git merge --abort)
+"
+    { [ -d "$(gp rebase-merge)" ] || [ -d "$(gp rebase-apply)" ]; } && problems="${problems}rebase in progress (git rebase --continue or --abort)
+"
+    [ -f "$(gp CHERRY_PICK_HEAD)" ] && problems="${problems}cherry-pick in progress
+"
+    [ -f "$(gp REVERT_HEAD)" ] && problems="${problems}revert in progress
+"
+    [ -f "$(gp BISECT_LOG)" ] && problems="${problems}bisect in progress (git bisect reset)
+"
+    unmerged=$(git diff --name-only --diff-filter=U 2>/dev/null | tr '
+' ' ')
+    [ -n "$unmerged" ] && problems="${problems}unmerged files: $unmerged
+"
+    if [ -n "$problems" ]; then printf '%s' "$problems"; exit 1; fi
+    printf 'ok
+' ;;
+  --merged)
+    [ $# -ge 2 ] || die "usage: check-branch.sh --merged <branch> [base]"
+    out=$(parse_branch "$2") || die "$2 is not feature/<slug> or bugfix/<id>-<slug>"
+    base=${3:-$(sh "$(dirname -- "$0")/git-host.sh" base 2>/dev/null || echo main)}
+    kind=$(printf '%s' "$out" | cut -f1)
+    if [ "$kind" = bugfix ]; then
+      docs="architectures/bugfixes/${2#bugfix/}/bugfix.md"
+    else
+      slug=$(printf '%s' "$out" | cut -f2)
+      docs="architectures/$slug/tracker.md architectures/small-changes/$slug/mini-spec.md"
+    fi
+    for ref in "$base" "origin/$base"; do
+      git rev-parse --verify --quiet "$ref^{commit}" >/dev/null || continue
+      for d in $docs; do
+        if git cat-file -e "$ref:$d" 2>/dev/null; then printf 'merged	%s	%s
+' "$ref" "$d"; exit 0; fi
+      done
+    done
+    exit 1 ;;
   -h|--help)
-    sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//' ;;
+    sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//' ;;
   *)
     b=${1:-}
     if [ -z "$b" ]; then

@@ -38,7 +38,12 @@ Judge it only against the spec docs and the checklist you are given.
    If the docs are silent and you think something matters, make it a Minor or an AI suggestion.
 6. If you are unsure whether something is a bug, say what you checked and mark it
    "needs confirmation" rather than guessing.
-7. Give every checklist item a result: **PASS**, **FAIL** or **NOT-EVALUATED**. When the
+7. A done task without red evidence (the caller's red-check result) is a Major finding.
+   A stage the tracker shows as `skipped` has no doc: judge its checks against the section
+   that absorbed it, or mark them NOT-EVALUATED with the skip reason. Scan the diff for
+   that stage's signs (conventions §4.9); each one with no `skip-check:` log line and no
+   "Despite:" note in the skip reason is a Major finding, with file:line.
+8. Give every checklist item a result: **PASS**, **FAIL** or **NOT-EVALUATED**. When the
    reference doc defines nothing to compare against (no metrics in the HLD, no migrations,
    no ACs), the item is NOT-EVALUATED with that reason, never PASS. Copy the caller's
    mechanical results as given; don't upgrade a NOT-EVALUATED.

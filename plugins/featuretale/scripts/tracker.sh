@@ -11,6 +11,8 @@
 #   tracker.sh get <slug|-> [field]          field: current_stage | feature | branch | ticket | owner
 #                                            | <stage> | <stage>.<key>      ("-" reads tracker from stdin)
 #   tracker.sh set <slug> <stage> <status> [--by <name>] [--self] [--owner <name>] [--override "<reason>"]
+#                                            [--reason "<why>"]   (status skipped: hld or lld only,
+#                                            needs --by and --reason; counts as approved for the gates)
 #   tracker.sh task <slug> <task-id> <status> [--title <text>] [--owner <name>] [--commit <sha>]
 #                                            [--reason <text>] [--override "<reason>"]
 #   tracker.sh tasks <slug|-> [--status <status>]   (TSV: id, title, owner, status, commit, notes)
@@ -18,6 +20,10 @@
 #   tracker.sh stale <slug> --from <stage>
 #   tracker.sh close <slug> --by <name> [--override "<reason>"]
 #   tracker.sh validate <slug|->
+#   tracker.sh red-check <slug|->            Test-first evidence: every done task needs a logged red run,
+#                                            "<id> red: <failing tests>" (or "red: not observed (<why>)").
+#                                            Prints result=PASS|FAIL|NOT-EVALUATED and one row per
+#                                            done task (logged / not-observed / missing); exit 0/1/2.
 #   tracker.sh path <slug>
 #
 # Exit codes: 0 ok, 1 usage or I/O error, 2 gate rejected, 3 validation failed.
@@ -93,7 +99,8 @@ next_stage() {
 }
 valid_statuses() {
   case "$1" in
-    brd|hld|lld|plan) echo "not_started draft in_review approved changes_requested stale" ;;
+    brd|plan)         echo "not_started draft in_review approved changes_requested stale" ;;
+    hld|lld)          echo "not_started draft in_review approved changes_requested stale skipped" ;;
     execution)        echo "not_started in_progress done stale" ;;
     review)           echo "not_started in_progress approved changes_requested stale" ;;
     *)                echo "" ;;
@@ -106,6 +113,8 @@ in_list() { # in_list <word> <space separated list>
 required_prev_status() {
   case "$1" in review) echo done ;; *) echo approved ;; esac
 }
+# prev_ok <have> <need>: a skipped stage satisfies a gate that needs "approved".
+prev_ok() { [ "$1" = "$2" ] || { [ "$2" = approved ] && [ "$1" = skipped ]; }; }
 clean_text() { # strip characters that would break YAML quoting or the markdown table
   printf '%s' "$1" | tr -d '"\\\r\n' | sed 's/|/\//g'
 }
@@ -320,10 +329,11 @@ cmd_get() {
 cmd_set() {
   [ $# -ge 3 ] || die "usage: tracker.sh set <slug> <stage> <status> [--by <name>] [--self] [--owner <name>] [--override \"<reason>\"]"
   slug=$1; stage=$2; status=$3; shift 3
-  by=""; self=false; owner=""; override=""
+  by=""; self=false; owner=""; override=""; reason=""
   while [ $# -gt 0 ]; do
     case "$1" in
       --by)       [ $# -ge 2 ] || die "--by needs a value"; by=$(clean_text "$2"); shift 2 ;;
+      --reason)   [ $# -ge 2 ] || die "--reason needs a value"; reason=$(clean_text "$2"); shift 2 ;;
       --self)     self=true; shift ;;
       --owner)    [ $# -ge 2 ] || die "--owner needs a value"; owner=$(clean_text "$2"); shift 2 ;;
       --override) [ $# -ge 2 ] || die "--override needs a reason"; override=$(clean_text "$2"); shift 2 ;;
@@ -341,7 +351,7 @@ cmd_set() {
     need=$(required_prev_status "$stage")
     have=$(fm_stage_get "$f" "$prev" status)
     # A NO-GO review moves execution back to in_progress; allow review outcomes while that happens.
-    if [ "$have" != "$need" ] && ! { [ "$stage" = review ] && [ "$status" = changes_requested ]; }; then
+    if ! prev_ok "$have" "$need" && ! { [ "$stage" = review ] && [ "$status" = changes_requested ]; }; then
       if [ -n "$override" ]; then
         append_log "$f" "OVERRIDE set $stage=$status while $prev=$have (needs $need). Reason: $override"
       else
@@ -362,6 +372,13 @@ cmd_set() {
     fi
   fi
 
+  # Gate 3: skipping is a decision a person makes and explains; an approved doc is changed, not skipped.
+  if [ "$status" = skipped ]; then
+    [ -n "$by" ] || die "skipping $stage needs --by <name> (a person decides to skip a stage)"
+    [ -n "$reason" ] || die "skipping $stage needs --reason \"<why>\""
+    [ "$current" != approved ] || gate "$stage is approved; change it with /feature-change instead of skipping it."
+  fi
+
   fm_stage_set "$f" "$stage" status "$status"
   fm_stage_set "$f" "$stage" date "\"$TODAY\""
   [ -n "$owner" ] && [ "$stage" != execution ] && fm_stage_set "$f" "$stage" owner "\"$owner\""
@@ -373,6 +390,13 @@ cmd_set() {
       fm_top_set "$f" current_stage "$(next_stage "$stage")"
       note=""; [ "$self" = true ] && note=" (self-approved)"
       append_log "$f" "$stage approved by $by$note"
+      ;;
+    skipped)
+      fm_stage_set "$f" "$stage" approved_by "\"$by\""
+      fm_stage_set "$f" "$stage" self_approved "$self"
+      fm_top_set "$f" current_stage "$(next_stage "$stage")"
+      note=""; [ "$self" = true ] && note=" (self-approved)"
+      append_log "$f" "$stage skipped by $by$note. Reason: $reason"
       ;;
     done)  # execution complete
       fm_top_set "$f" current_stage review
@@ -474,7 +498,7 @@ cmd_stale() {
   for s in $STAGES; do
     [ "$(stage_index "$s")" -gt "$fi_" ] || continue
     st=$(fm_stage_get "$f" "$s" status)
-    if [ "$st" != not_started ] && [ "$st" != stale ]; then
+    if [ "$st" != not_started ] && [ "$st" != stale ] && [ "$st" != skipped ]; then
       fm_stage_set "$f" "$s" status stale
       fm_stage_set "$f" "$s" date "\"$TODAY\""
       marked="$marked $s"
@@ -536,6 +560,8 @@ cmd_validate() {
     if [ -z "$st" ]; then add "stage '$s' missing or has no status"; continue; fi
     in_list "$st" "$(valid_statuses "$s")" || add "stage '$s' has invalid status '$st'"
     if [ "$st" = approved ] && [ -z "$(fm_stage_get "$f" "$s" approved_by)" ]; then add "stage '$s' approved without approved_by"; fi
+    if [ "$st" = skipped ] && [ -z "$(fm_stage_get "$f" "$s" approved_by)" ]; then add "stage '$s' skipped without a name (approved_by)"; fi
+    if [ "$st" = skipped ] && ! grep -q "$s skipped by .*Reason: " "$f"; then add "stage '$s' skipped without a logged reason"; fi
   done
 
   # Ordering: an active stage needs every earlier stage complete, unless an override was logged.
@@ -549,7 +575,7 @@ cmd_validate() {
       [ "$(stage_index "$e")" -lt "$si" ] || continue
       es=$(fm_stage_get "$f" "$e" status)
       need=approved; [ "$e" = execution ] && need=done
-      [ "$es" = "$need" ] || add "stage '$s' is '$st' but earlier stage '$e' is '$es' (needs '$need'; no override logged)"
+      prev_ok "$es" "$need" || add "stage '$s' is '$st' but earlier stage '$e' is '$es' (needs '$need'; no override logged)"
     done
   done
 
@@ -573,12 +599,43 @@ cmd_validate() {
   printf 'OK %s\n' "${feature:-tracker}"
 }
 
+cmd_red_check() {
+  [ $# -ge 1 ] || die "usage: tracker.sh red-check <slug|->"
+  f=$(resolve_read "$1")
+  rows=$(tasks_tsv "$f" | awk -F '	' '$4 == "done" { print $1 }' | while IFS= read -r id; do
+    [ -n "$id" ] || continue
+    line=$(grep -E "^- [0-9-]+ $id red: " "$f" | tail -n 1)
+    if [ -z "$line" ]; then printf '%s	missing
+' "$id"
+    elif printf '%s
+' "$line" | grep -qi "red: not observed"; then printf '%s	not-observed	%s
+' "$id" "${line#*red: }"
+    else printf '%s	logged	%s
+' "$id" "${line#*red: }"; fi
+  done)
+  if [ -z "$rows" ]; then
+    printf 'result=NOT-EVALUATED
+reason=no done tasks
+'; return 2
+  fi
+  if printf '%s
+' "$rows" | grep -q '	missing$'; then res=FAIL; rc=1
+  elif printf '%s
+' "$rows" | grep -q '	not-observed	'; then res=NOT-EVALUATED; rc=2
+  else res=PASS; rc=0; fi
+  printf 'result=%s
+---
+%s
+' "$res" "$rows"
+  return $rc
+}
+
 cmd_path() {
   [ $# -ge 1 ] || die "usage: tracker.sh path <slug>"
   valid_slug "$1"; tracker_file "$1"
 }
 
-[ $# -ge 1 ] || { sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+[ $# -ge 1 ] || { sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 cmd=$1; shift
 case "$cmd" in
   init) cmd_init "$@" ;;
@@ -590,7 +647,8 @@ case "$cmd" in
   stale) cmd_stale "$@" ;;
   close) cmd_close "$@" ;;
   validate) cmd_validate "$@" ;;
+  red-check) cmd_red_check "$@" ;;
   path) cmd_path "$@" ;;
-  -h|--help|help) sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//' ;;
-  *) die "unknown command '$cmd' (init get set task tasks log stale close validate path)" ;;
+  -h|--help|help) sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) die "unknown command '$cmd' (init get set task tasks log stale close validate red-check path)" ;;
 esac

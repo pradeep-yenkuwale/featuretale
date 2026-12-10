@@ -10,6 +10,16 @@ hld: ./hld.md
 
 # LLD: {{Feature title}}
 
+## 0. Architecture notes (only if the HLD was skipped; delete otherwise)
+
+> HLD skipped by {{name}}: {{reason}}. These notes stand in for it.
+
+- **Components touched:** {{modules / services}}
+- **Data flow:** {{request → service → store → events}}
+- **Integrations:** {{external APIs, queues, other services, or none}}
+- **Security:** {{auth, PII, permissions decisions}}
+- **Observability:** {{logs / metrics / alerts, or none}}
+
 ## 1. Summary
 
 {{What changes at code level, in two or three sentences.}}

@@ -52,7 +52,8 @@ Show one table, sorted by stage (review → execution → plan → lld → hld �
 Read the tracker from the right place (working tree if on that branch, else
 `git show <branch>:architectures/<slug>/tracker.md`) and show:
 
-1. Stage table: each stage with status, owner, approver (mark self-approvals), date.
+1. Stage table: each stage with status, owner, approver (mark self-approvals), date. A
+   `skipped` stage shows who decided and the reason from the log.
 2. Tasks: `tracker.sh tasks -` on that content. Show done/total, in-progress, blocked with
    reasons, and the next unblocked task.
 3. The last 10 entries of the Decisions & changes log, highlighting `OVERRIDE` lines.

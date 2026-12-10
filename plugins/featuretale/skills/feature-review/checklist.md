@@ -30,6 +30,14 @@ a Blocker.
 - [ ] State machine transitions match `lld.md` §states.
 - [ ] Every deviation from the LLD is recorded in the tracker's Decisions & changes log
       (an unlogged deviation is a Blocker).
+- [ ] A `skipped` HLD or LLD: the diff introduces none of that stage's signs (conventions
+      §4.9: new table or migration, new or changed API, new queue/topic/event, new
+      integration, auth/PII change, new infrastructure...) without a logged `skip-check:`
+      decision or a "Despite:" note in the skip reason. An unrecorded sign is a **Major**
+      finding.
+- [ ] A `skipped` HLD or LLD: its checks use the section that absorbed it (*Architecture
+      notes* in `lld.md`, the impact map and interfaces in `plan.md`). Anything nothing
+      covers is NOT-EVALUATED ("HLD skipped: <reason>"), not PASS.
 - [ ] Security, error handling, performance hot spots and observability match what `hld.md`
       defines (auth checks, PII handling, metrics/logs/alerts named in the HLD). Each part the
       HLD leaves empty is NOT-EVALUATED ("HLD defines no alerts"), not PASS.
@@ -48,6 +56,9 @@ a Blocker.
       a logged reason.
 - [ ] Changed-line coverage ≥ `gate_changed_line_coverage` in `_project.md`, as reported by
       `changed-coverage.sh` (PASS / FAIL / NOT-EVALUATED; never an estimate).
+- [ ] Test first: every done task has red evidence (`tracker.sh red-check`, the mini-spec
+      Log, or the failing output in `bugfix.md`). Missing → Major; "not observed" →
+      NOT-EVALUATED with its reason.
 - [ ] Tests assert behaviour, not implementation details; no sleeps/flaky timing.
 - [ ] Impact-map items: each has passing tests after the change (tick per item in review.md).
 

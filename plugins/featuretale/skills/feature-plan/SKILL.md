@@ -38,7 +38,13 @@ BRD/HLD/LLD, record it as an Open question and suggest `/feature-change`. Don't 
 1. Read `${CLAUDE_PLUGIN_ROOT}/skills/_shared/conventions.md` and follow it.
 2. Read `architectures/_project.md` (missing → `/flow-setup`, stop).
 3. Resolve the slug; be on `feature/<slug>`.
-4. Gate: `brd`, `hld` and `lld` must all be `approved` (else stop, or override with reason).
+4. Gate: `brd` must be `approved`; `hld` and `lld` each `approved` or `skipped` (else stop
+   and offer: write it, skip it as a recorded decision (conventions §4.9), or override).
+   If `lld` is `skipped`, `plan.md` adds an **Impact map** and, per task, the exact
+   interfaces it changes (API shape, schema, error cases); if `hld` is also skipped, add
+   short **Architecture notes** too. Read only the docs that exist. While breaking the work
+   into tasks, re-check the signs for each skipped stage (conventions §4.9 "Keep
+   checking") and highlight any task that hits one before planning around it.
    If `plan` is `approved` → `/feature-change`. If `draft`/`in_review` → offer to resume. If it is `stale`, read the tracker log for the upstream change, update this doc for it only (add a Change history entry), set it `in_review`, and go straight to approval (re-confirmation).
 5. Read `brd.md`, `hld.md`, `lld.md` in full. `tracker.sh set <slug> plan draft`.
 

@@ -35,8 +35,9 @@ project's test/lint/coverage commands and the featuretale scripts. Never push or
    (`check-branch.sh --clean`). Then re-run the check. The slug comes from the branch name.
 4. Determine the kind and its spec docs:
    - `feature/<slug>` + `architectures/<slug>/tracker.md` → **feature**: `brd.md`, `hld.md`,
-     `lld.md`, `plan.md`, `tracker.md`. Gate: `execution` must be `done` (else stop, or
-     override with reason). Then `tracker.sh set <slug> review in_progress`.
+     `lld.md`, `plan.md`, `tracker.md`. A stage the tracker shows as `skipped` has no doc;
+     use the section that absorbed it (conventions §4.9). Gate: `execution` must be `done`
+     (else stop, or override with reason). Then `tracker.sh set <slug> review in_progress`.
    - `feature/<slug>` + `architectures/small-changes/<slug>/mini-spec.md` → **small change**.
    - `bugfix/<id>-<slug>` + `architectures/bugfixes/<id>-<slug>/bugfix.md` → **bug fix**.
 5. `git-host.sh info` → PR or MR wording and the default base branch.
@@ -65,10 +66,16 @@ On `git log <base>..HEAD` and `git diff <base>...HEAD`:
    found test must have run and passed in step 2 (check the test output for its name).
    Record the `level` (`ac_test_level`) in review.md. If a found test is below that level
    (e.g. a mocked unit test where the profile says `integration`), that's a Major finding.
-5. **Hygiene in the diff:** secrets (keys, tokens, passwords, private URLs), debug output
+5. **Test first:** feature → `${CLAUDE_PLUGIN_ROOT}/scripts/tracker.sh red-check <slug>`; copy
+   its result and rows. Small change → every ticked task has a `<Tn> red:` line in the
+   mini-spec Log. Bug fix → `bugfix.md` has the failing output of the `BUG-<id>` test from
+   before the fix. A done task with no red evidence is a **Major** finding ("test-first
+   not evidenced for Tn"). "Not observed" lines are NOT-EVALUATED with their reason and
+   listed for sign-off.
+6. **Hygiene in the diff:** secrets (keys, tokens, passwords, private URLs), debug output
    (`console.log`, `print(`, `debugger`), new `TODO`/`FIXME`, commented-out code, unrelated
    files, commit messages not following the convention.
-6. **Migrations:** each has a down/rollback path. No migrations in the diff → NOT-EVALUATED
+7. **Migrations:** each has a down/rollback path. No migrations in the diff → NOT-EVALUATED
    ("no migrations"), shown as n/a.
 
 **Every check gets PASS, FAIL or NOT-EVALUATED** (conventions §11). A check that has nothing

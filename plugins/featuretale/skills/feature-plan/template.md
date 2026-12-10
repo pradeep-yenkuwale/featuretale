@@ -23,6 +23,22 @@ lld: ./lld.md
 | --- | --- | --- |
 | M1 {{name}} | T1–T{{n}} | {{goal}} |
 
+## Design notes (only if the LLD and/or HLD was skipped; delete otherwise)
+
+> {{LLD / HLD}} skipped by {{name}}: {{reason}}. This section stands in for it.
+
+**Impact map** (LLD skipped)
+
+| Existing item | Callers / consumers | Existing tests | Risk |
+| --- | --- | --- | --- |
+| `{{item}}` | {{files}} | {{tests or "none"}} | {{high / medium / low}} |
+
+**Interfaces per task** (LLD skipped): each task below names the exact API shape, schema
+change and error cases it introduces.
+
+**Architecture notes** (HLD skipped too): components touched, data flow, integrations,
+security, observability.
+
 ## Tasks
 
 ### T1: {{Characterisation tests for <high-risk item>}}

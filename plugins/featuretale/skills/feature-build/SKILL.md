@@ -43,7 +43,9 @@ files outside the repo.
 
 - **Interrupted work first.** If any task is `in_progress`, a previous session stopped in
   the middle of it. Name it, show its uncommitted changes, and offer to **resume** it
-  (default, §3a) before anything else. Never start a different task while one is
+  (default, §3a) before anything else. If several are `in_progress`, list each with the
+  uncommitted files that match its planned files and ask which to resume; set the others
+  back to `todo` only if the user says so. Never start a different task while one is
   `in_progress` unless the user says so; then set the interrupted one back with
   `tracker.sh task <slug> <Tn> todo` and leave its changes where they are.
 - **Blocked tasks.** List each with its reason. If the user now gives the decision, log it
@@ -61,13 +63,24 @@ For each selected task, re-read **only** that task in `plan.md` and the LLD sect
 1. **Start:** `tracker.sh task <slug> <Tn> in_progress`.
 2. **Impact check:** compare the files you will touch with the LLD impact map (§10). List
    any connected code the map missed (callers via Grep). If something high-risk was missed,
-   tell the developer before changing it.
+   tell the developer before changing it. **Skipped stage?** If the tracker shows `hld` or
+   `lld` as `skipped`, check this task against that stage's signs (conventions §4.9): a new
+   table or migration, a new API, an event another service consumes, a new integration,
+   an auth change... If the task needs one that the skip reason and the design notes don't
+   cover, stop before writing that code, highlight it, and let the developer choose
+   (write the stage, record the decision, or accept the risk). Log the decision.
 3. **Baseline:** run the existing tests for those components (`cmd_test_file`, or `cmd_test`
    if scoping is not possible). Record pass/fail counts in the tracker so a later session
    can resume: `tracker.sh log <slug> "<Tn> baseline: <p> passed, <f> failed (<command>)"`.
    **If the baseline is already red, stop and ask.** Don't build on a red baseline.
 4. **Red:** write the tests the task lists first, named as planned (`AC-n: ...`). Run them and
-   confirm they fail for the right reason.
+   confirm they fail for the right reason: the missing behaviour, not a typo, an import
+   error or a broken fixture (fix those and rerun). Then, **before writing any code**, log
+   the evidence (conventions §10):
+   `tracker.sh log <slug> "<Tn> red: <test names> failing (<short reason>)"`.
+   If a new test passes straight away, the behaviour already exists: stop and tell the
+   developer (the task may be unnecessary, or the test may not test what it should), and
+   log `<Tn> red: not observed (<why>)` if they decide to go on.
 5. **Green:** implement the minimum change that follows the LLD. Run the task's verify command.
 6. **Regression:** rerun the baseline tests. Any test that passed before and fails now is a
    regression: fix it, or stop. **Never edit or delete an existing test to make it pass
@@ -96,21 +109,37 @@ For each selected task, re-read **only** that task in `plan.md` and the LLD sect
 A task found `in_progress` (or `blocked` with a decision now given) restarts from where it
 stopped, not from the top, and keeps the work already done:
 
-1. `tracker.sh task <slug> <Tn> in_progress`. Re-read the task in `plan.md`, its LLD
+1. **Commit step interrupted?** The commit step marks the task `done`, commits, then
+   records the SHA, so a session can stop between any two of these. Look for the task's
+   commit: `git log <base>..HEAD --format='%h %s'`, subject naming the task id per
+   `commit_convention` (e.g. `feat(<slug>): T3 ...`).
+   - **Commit found** (task `done` without a SHA, or `in_progress` after a manual commit):
+     show it and ask "T3 is already committed as `<sha>`. Record it?" On yes,
+     `tracker.sh task <slug> <Tn> done --commit <sha>` and move on. Don't redo the work.
+   - **No commit, task `done` without a SHA, task files uncommitted:** it stopped before
+     the commit. Rerun the task's verify command and the baseline tests, then finish step 9
+     (commit, record the SHA).
+   - Otherwise continue below.
+2. `tracker.sh task <slug> <Tn> in_progress`. Re-read the task in `plan.md`, its LLD
    sections, and its tracker log lines (baseline, decisions).
-2. Show the work so far: `git status --porcelain`, `git diff --stat`, and which of the
-   task's files are touched. Never discard, reset or stash them without an explicit yes.
-3. **Baseline.** Use the logged `<Tn> baseline:` line. If none was logged, the baseline
+3. Show the work so far: `git status --porcelain`, `git diff --stat`, split into **this
+   task's files** (planned files, plus new files in the same folders) and **other changes**.
+   Ask about the other changes: part of this task, or leave them out. Changes left out are
+   never staged in this task's commit (step 9 already adds only the task's files). Never
+   discard, reset or stash anything without an explicit yes.
+4. **Baseline.** Use the logged `<Tn> baseline:` line. If none was logged, the baseline
    can't be read from the current tree (it already has changes). Ask whether to measure it
    at the last commit: on yes, `git stash push --include-untracked -m "featuretale <Tn> baseline"`,
    run the baseline, `git stash pop`, and log it. On no, run the tests now and treat any
    failure outside the task's own tests as "needs a look", not as proof of a regression.
-4. **Find the step reached** and continue the loop in §3 from there:
+5. **Find the step reached** and continue the loop in §3 from there:
    - the task's planned tests don't exist yet → step 4 (Red). If code changes already
-     exist, write the tests anyway and log "<Tn>: tests written after partial code".
-   - the tests exist and fail → step 5 (Green).
+     exist, write the tests anyway; they may pass at once, so log
+     `<Tn> red: not observed (tests written after partial code)`.
+   - the tests exist and fail → step 5 (Green). If no `<Tn> red:` line was logged, log it
+     now from this run (it is a real failing run, before the rest of the code).
    - the tests pass → step 6 (Regression), then refactor, lint, commit.
-5. Stop rules (§4) count attempts in this session only.
+6. Stop rules (§4) count attempts in this session only.
 
 ## 4. Stop rules
 
@@ -130,9 +159,11 @@ When every task is `done`:
 
 1. Run the full suite (`cmd_test`) and coverage (`cmd_coverage`) once, then
    `${CLAUDE_PLUGIN_ROOT}/scripts/changed-coverage.sh` and
-   `${CLAUDE_PLUGIN_ROOT}/scripts/ac-coverage.sh architectures/<slug>/brd.md`. Report each
-   result as PASS / FAIL / NOT-EVALUATED (conventions §11). A FAIL here means work is left:
-   add the missing tests before handing over to review.
+   `${CLAUDE_PLUGIN_ROOT}/scripts/ac-coverage.sh architectures/<slug>/brd.md` and
+   `${CLAUDE_PLUGIN_ROOT}/scripts/tracker.sh red-check <slug>`. Report each result as
+   PASS / FAIL / NOT-EVALUATED (conventions §11). A coverage or AC FAIL means work is left:
+   add the missing tests before handing over to review. A red-check FAIL can't be fixed
+   after the fact: say which tasks have no red evidence; the review reports it.
 2. If green: `tracker.sh set <slug> execution done` (moves to `current_stage: review`),
    `tracker.sh validate <slug>`, commit any tracker change as `chore(<slug>): execution done`.
 3. Next: **`/feature-review <slug>`**.

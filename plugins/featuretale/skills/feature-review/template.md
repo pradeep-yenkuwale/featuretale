@@ -32,6 +32,7 @@ exactly.
 | Lint | {{PASS}} | {{clean}} |
 | Changed-line coverage (`changed-coverage.sh`) | {{PASS / FAIL / NOT-EVALUATED}} | {{93.4% of 152 lines, gate 90% / reason}} |
 | ACs with a named test (`ac-coverage.sh`, level {{ac_test_level}}) | {{PASS}} | {{7/7 found, all passed in the test run}} |
+| Test first (`tracker.sh red-check`) | {{PASS / FAIL / NOT-EVALUATED}} | {{11/11 tasks with a logged red run / T4 missing / T6 not observed: reason}} |
 | Baseline regressions | {{PASS}} | {{none}} |
 | Secrets / debug / TODO in diff | {{PASS}} | {{none}} |
 | Migrations reversible | {{PASS / NOT-EVALUATED}} | {{n/a: no migrations}} |

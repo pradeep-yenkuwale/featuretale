@@ -132,6 +132,47 @@ expect_rc 0 "writes to CRLF trackers" T set crlf-line-endings-check brd approved
 expect_rc 0 "CRLF tracker validates" T validate crlf-line-endings-check
 expect_eq "brd" "$(sed -n '1,30p' "$WORK/product/architectures/$H/tracker.md" | T get - current_stage)" "get from stdin"
 
+echo "tracker.sh: skipped stages"
+K=skip-straight-to-plan
+T init "$K" --owner x >/dev/null
+T set "$K" brd in_review >/dev/null && T set "$K" brd approved --by po >/dev/null
+expect_rc 1 "skip needs --reason" T set "$K" hld skipped --by lead
+expect_rc 1 "skip needs --by" T set "$K" hld skipped --reason "small"
+expect_rc 1 "brd cannot be skipped" T set "$K" brd skipped --by x --reason y
+expect_rc 1 "plan cannot be skipped" T set "$K" plan skipped --by x --reason y
+expect_rc 2 "lld cannot be skipped before hld is settled" T set "$K" lld skipped --by lead --reason y
+expect_rc 0 "hld skipped with name and reason" T set "$K" hld skipped --by lead --reason "one module, no new components"
+expect_eq "lld" "$(T get $K current_stage)" "skip advances current_stage"
+expect_rc 0 "lld skipped too (brd straight to plan)" T set "$K" lld skipped --by lead --reason "plan lists the interfaces"
+expect_rc 0 "plan can start after skipped stages" T set "$K" plan draft
+expect_rc 0 "tracker with skipped stages validates" T validate "$K"
+grep -q "hld skipped by lead. Reason: one module" "$WORK/product/architectures/$K/tracker.md" && ok "skip reason logged" || bad "skip reason logged"
+T stale "$K" --from brd >/dev/null
+expect_eq "skipped" "$(T get $K hld)" "stale leaves skipped stages alone"
+T set "$K" plan in_review >/dev/null; T set "$K" plan approved --by lead >/dev/null
+T set "$K" hld draft >/dev/null 2>&1
+expect_eq "draft" "$(T get $K hld)" "a skipped stage can be reopened as draft"
+L=skip-approved-stage-check
+T init "$L" --owner x >/dev/null
+T set "$L" brd in_review >/dev/null && T set "$L" brd approved --by po >/dev/null
+T set "$L" hld in_review >/dev/null && T set "$L" hld approved --by lead >/dev/null
+expect_rc 2 "an approved stage cannot be skipped" T set "$L" hld skipped --by lead --reason y
+
+echo "tracker.sh: red-check"
+R=red-evidence-check
+T init "$R" --owner x >/dev/null
+for st in brd hld lld plan; do T set "$R" $st in_review >/dev/null; T set "$R" $st approved --by x >/dev/null; done
+expect_rc 2 "red-check with no done tasks is NOT-EVALUATED" T red-check "$R"
+T task "$R" T1 todo --title one >/dev/null; T task "$R" T2 todo --title two >/dev/null
+T log "$R" "T1 red: AC-1 failing (no handler)" >/dev/null
+T task "$R" T1 done --commit abc1234 >/dev/null
+expect_rc 0 "red logged for every done task is PASS" T red-check "$R"
+T task "$R" T2 done --commit abc1235 >/dev/null
+expect_rc 1 "done task without red evidence is FAIL" T red-check "$R"
+T red-check "$R" | grep -q "^T2	missing" && ok "red-check names the task" || bad "red-check names the task"
+T log "$R" "T2 red: not observed (tests written after partial code)" >/dev/null
+expect_rc 2 "red not observed is NOT-EVALUATED" T red-check "$R"
+
 echo "check-branch.sh"
 CB() { sh "$S/check-branch.sh" "$@"; }
 expect_eq "$(printf 'feature\tone-to-one-voice-calling')" "$(CB feature/one-to-one-voice-calling)" "parses feature branch"
@@ -144,6 +185,33 @@ expect_rc 1 "slug too short" CB --slug calls
 expect_rc 1 "slug too long" CB --slug a-b-c-d-e-f
 expect_rc 1 "slug with ticket number" CB --slug zy-1234-voice-calls
 expect_rc 0 "bugfix slug 2 words" CB --slug login-loop --kind bugfix
+
+# --git-state: unfinished merge / conflicts
+new_repo "$WORK/state" ""
+expect_rc 0 "git-state ok on a clean repo" CB --git-state
+git switch -qc other && echo "theirs" > README.md && git commit -qam theirs && git switch -q main
+echo "ours" > README.md && git commit -qam ours
+git merge -q other >/dev/null 2>&1
+expect_rc 1 "git-state reports merge conflict" CB --git-state
+CB --git-state | grep -q "merge in progress" && ok "git-state names the merge" || bad "git-state names the merge"
+CB --git-state | grep -q "unmerged files: README.md" && ok "git-state lists unmerged files" || bad "git-state lists unmerged files"
+git merge --abort
+expect_rc 0 "git-state ok after abort" CB --git-state
+
+# --merged: docs on the base branch, any merge style
+git switch -qc feature/squash-merged-thing
+mkdir -p architectures/squash-merged-thing && echo "t" > architectures/squash-merged-thing/tracker.md
+git add . && git commit -qm "docs" && git switch -q main
+expect_rc 1 "not merged yet" CB --merged feature/squash-merged-thing main
+git merge -q --squash feature/squash-merged-thing >/dev/null && git commit -qm "squash"
+expect_rc 0 "squash merge detected" CB --merged feature/squash-merged-thing main
+git switch -qc bugfix/42-login-loop
+mkdir -p architectures/bugfixes/42-login-loop && echo "b" > architectures/bugfixes/42-login-loop/bugfix.md
+git add . && git commit -qm "fix" && git switch -q main
+expect_rc 1 "bugfix not merged yet" CB --merged bugfix/42-login-loop main
+git merge -q --no-ff bugfix/42-login-loop -m merge >/dev/null
+expect_rc 0 "bugfix merge detected" CB --merged bugfix/42-login-loop main
+expect_rc 1 "--merged rejects non-flow branch" CB --merged main main
 
 echo "git-host.sh"
 cd "$WORK/product" || exit 1

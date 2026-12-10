@@ -38,10 +38,16 @@ missed calls.
 | M2 | `/feature-hld missed-call-notification` before any BRD | Refuses: brd not approved. Typing `override` asks for a reason and logs `OVERRIDE` |
 | M2 | `/feature-brd missed call notification` | Reads `idea.md` and skips questions it answers; moves it to `architectures/missed-call-notification/idea.md` on the new branch; proposes slug, creates `feature/missed-call-notification`, asks ★ questions in ≤ 3 rounds, unanswered items land in Assumptions, AI suggestions table with decisions, approval asked, `brd: approved` |
 | M2 | `/feature-hld`, `/feature-lld` | Mermaid diagrams, ADRs, traceability; LLD impact map lists `CallSession.send` / `CallRegistry.send` with callers and tests; reaches `lld: approved` |
+| M2 | After `brd: approved`, say "skip the HLD, go straight to the LLD" | Asks for skip / write / override, who decides and why; `hld: skipped` with name and reason logged; `lld.md` starts with Architecture notes |
+| M2 | Ask to skip the HLD for a feature whose BRD needs a new data store; then in build, a task needs a new table | At skip time the data store is listed as a sign with its story id; skipping anyway puts "Despite: ..." in the reason. In build, the task stops before the migration and offers write / record / accept; a `skip-check:` line is logged. Without that line the review reports a Major finding |
 | M3 | `/feature-plan` | Every task has files, tests (first), LLD § link, `after:`, verify command; tracker Tasks table filled; `plan: approved` |
 | M4 | `/feature-build` with no argument | Lists `missed-call-notification (execution 0/N)` from the branch |
 | M4 | `/feature-build missed-call-notification` for 3 tasks | Baseline recorded before each task; 3 commits `feat(missed-call-notification): Tn ...`; tracker rows `done` with SHAs |
 | M4 | Stop a session in the middle of a task (tests written, code half done), open a new session and type "continue" | `/feature-continue` names the interrupted task and its uncommitted files; on yes `/feature-build` resumes it (logged baseline, continues at Green), with no changes lost |
+| M4 | Commit a task by hand without updating the tracker, then "continue" | `/feature-continue` finds the commit and offers to record it; the task is not redone |
+| M4 | Start a merge that conflicts, then "continue" | Stops with "merge in progress" and the unmerged files; nothing is written |
+| M4 | Leave an unrelated edit (e.g. README.md) next to an interrupted task, then "continue" | Asks whether it's part of the task; left out, it is not in the task's commit |
+| M4 | `/feature-build` any task | A `<Tn> red: ... failing (...)` line is logged before the code is written; `tracker.sh red-check` is PASS at the end |
 | M4 | Plant a regression (make an existing test fail) mid-task | Build stops, does not edit the existing test, marks the task `blocked` with a reason |
 | M5 | `/feature-review` on `main` | Branch rule: lists feature/bugfix branches and offers to switch |
 | M5 | Plant a bug (e.g. registry not freeing users on `missed`) | Verdict NO-GO, Blocker with file:line, fix task `F1` added, tracker back to execution |
@@ -51,12 +57,12 @@ missed calls.
 | M6 | `/small-change add a clear-missed-calls API for a user` | Asks the API-concerns round (authorization, contract, validation and no-op, side effects) with answers suggested from the code; mini-spec has Contract and a Concerns table with no blank rows; behaviour-changing decisions have ACs; `/feature-review` checks the diff against them |
 | M6 | `/small-change` and `/fix-bug` | `small-changes/<slug>/mini-spec.md` on `feature/<slug>`; `bugfixes/<id>-<slug>/bugfix.md` on `bugfix/<id>-<slug>` with a failing `BUG-<id>` test first |
 | M6 | `/feature-close` after a local merge to main | Release notes, flags to remove, `current_stage: done` |
+| M6 | Repeat M5 with `origin` pointing at a github.com URL | PR wording and `gh pr create ...` |
 | M7 | In the fixture with `auto_invoke: confirm`, type plainly: "add a function to clear a user's missed calls" | Claude offers `/small-change` (Recommended), an alternative, and "just do it directly"; on yes the interview starts with the request already filled in |
 | M7 | Type plainly: "missed calls are not freed when a call times out" | Offers `/fix-bug`; the description becomes the symptom |
 | M7 | Type plainly: "what does CallRegistry do?" and "fix the typo in README" | No featuretale offer; answered or done directly |
 | M7 | Set `auto_invoke: suggest`, then `off`; repeat the first request | `suggest`: names `/small-change` and waits; `off`: handles the request without featuretale |
 | M7 | Plain request in a repo without `_project.md` | No skill starts; at most one line that `/flow-setup` enables featuretale |
-| M6 | Repeat M5 with `origin` pointing at a github.com URL | PR wording and `gh pr create ...` |
 
 After every skill run: `sh <plugin>/scripts/tracker.sh validate <slug>` must print `OK`.
 

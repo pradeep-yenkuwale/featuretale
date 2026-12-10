@@ -6,6 +6,20 @@ Every stage writes into `architectures/<feature-slug>/` in your product repo, an
 `tracker.md` records where the feature stands, so any developer or AI agent can resume at
 the right step.
 
+## Why use it
+
+- **Organizations** get AI-assisted delivery with guardrails: people approve every stage,
+  gates are measured by scripts, and every override or skip is logged. Features follow one
+  process across teams, decisions stay in the repo when people leave, new developers
+  onboard from the docs, and each acceptance criterion traces to a test, each task to a
+  commit, each approval to a person.
+- **Individual developers** start from guided questions instead of a blank page, ship
+  test-first with an independent review, stop and resume mid-task, and hand the agent
+  bigger work without it guessing at the risky points.
+
+More in the repo README: [Why featuretale](../../README.md#why-featuretale) and
+[How it helps](../../README.md#how-it-helps).
+
 ## Install
 
 The plugin ships in the `featuretale` marketplace on GitHub.
@@ -84,14 +98,16 @@ Typing `/feature-` lists the whole flow in order.
 
 - **Stage gating.** A stage refuses to start until the stage before it is `approved` in
   `tracker.md`. Type `override` (with a reason) to continue anyway; every override is logged.
+  A feature that doesn't need its own HLD or LLD can skip it as a recorded decision (name and
+  reason); the next doc covers the essentials.
 - **Ask before writing.** Each stage interviews the right person (product owner, tech lead,
   developer) with a fixed question set (`questions.md`, ★ = required), then drafts. Anything
   not answered goes to Assumptions / Open questions, never into the doc as fact.
 - **People approve.** "Approve this <stage> as final? (yes / changes)". The agent never
   approves its own work. Self-approvals by a solo developer are marked as such.
 - **AI suggestions.** Each doc ends with 3–7 improvement ideas you mark accept / reject / later.
-- **Test-first build.** Each task: baseline tests → failing test → code → regression check →
-  one commit. Stops on a red baseline, two failed attempts, or a needed design change.
+- **Test-first build.** Each task: baseline tests → failing test (logged as red evidence) →
+  code → regression check → one commit. Stops on a red baseline, two failed attempts, or a needed design change.
 - **Independent review.** `/feature-review` runs the `feature-reviewer` subagent on the docs and
   the diff only, and returns GO / NO-GO. NO-GO adds fix tasks and sends the feature back to build.
 - **GitHub and GitLab.** The host is detected from `origin`: GitHub uses PR and `gh`, GitLab
@@ -120,10 +136,10 @@ All in `scripts/`, POSIX sh + awk, no other dependencies (macOS, Linux, Git Bash
 
 | Script | Purpose |
 | --- | --- |
-| `tracker.sh` | the only writer of tracker status: `init`, `get`, `set`, `task`, `tasks`, `log`, `stale`, `close`, `validate`, `path` |
+| `tracker.sh` | the only writer of tracker status: `init`, `get`, `set` (incl. `skipped` for HLD/LLD), `task`, `tasks`, `log`, `stale`, `close`, `validate`, `red-check` (test-first evidence), `path` |
 | `find-features.sh` | features across the working tree, local and remote `feature/*` branches (`--planned`, `--slug`, `--fetch`) |
 | `git-host.sh` | `host`, `cli`, `term` (PR/MR), `base`, `check`, `info`, `pr-command` |
-| `check-branch.sh` | parse `feature/<slug>` / `bugfix/<id>-<slug>`, `--list`, `--slug`, `--clean`, `--exists` |
+| `check-branch.sh` | parse `feature/<slug>` / `bugfix/<id>-<slug>`, `--list`, `--slug`, `--clean`, `--exists`, `--git-state` (merge/rebase in progress), `--merged` (work already merged, any merge style) |
 | `changed-coverage.sh` | changed-line coverage from `git diff` + lcov → PASS / FAIL / NOT-EVALUATED |
 | `ac-coverage.sh` | a named test exists for every `AC-n` in a spec (`--bug <id>` for bug fixes) |
 | `profile-check.sh` | profile drift: version, missing keys, placeholders, stale commands |

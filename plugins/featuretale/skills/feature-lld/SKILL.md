@@ -37,7 +37,14 @@ allowed-tools:
 1. Read `${CLAUDE_PLUGIN_ROOT}/skills/_shared/conventions.md` and follow it.
 2. Read `architectures/_project.md` (missing → `/flow-setup`, stop).
 3. Resolve the slug (`$ARGUMENTS`, else `find-features.sh` and ask). Be on `feature/<slug>`.
-4. Gate: `hld` must be `approved` (else stop, or override with reason). If `lld` is
+4. Gate: `hld` must be `approved` or `skipped` (else stop and offer: write the HLD, skip it
+   as a recorded decision (conventions §4.9), or override with a reason). If `hld` is
+   `skipped`, start `lld.md` with an **Architecture notes** section covering what the HLD
+   would have decided (components touched, data flow, integrations, security,
+   observability), and read the code instead of `hld.md`. While reading the code and
+   designing, re-check the HLD signs (conventions §4.9 "Keep checking"); highlight any the
+   skip didn't account for before designing around them. To skip the LLD itself, run the
+   skip check for `lld` first. If `lld` is
    already `approved` → `/feature-change`. If `draft`/`in_review` → offer to resume. If it is `stale`, read the tracker log for the upstream change, update this doc for it only (add a Change history entry), set it `in_review`, and go straight to approval (re-confirmation).
 5. Read `brd.md` and `hld.md`. Then read the **actual code** in every module the HLD names:
    controllers/handlers, services, models/schemas, existing endpoints, tests. The design
