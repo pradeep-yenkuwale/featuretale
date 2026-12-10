@@ -189,3 +189,67 @@ Every mechanical check has exactly three outcomes, and they are never merged:
 - FAIL on a gate is a Blocker. NOT-EVALUATED is not a Blocker, but it is listed with its
   reason in `review.md` and in the verdict line, and the person signing off must
   acknowledge each one by name (§7). The acknowledgement is logged in the tracker.
+
+## 12. Started automatically: routing a plain request
+
+Claude may start any featuretale skill except `/feature-close` when a request matches its
+description. If the user typed the command, skip this section. Otherwise, before the
+skill's own steps:
+
+1. **Repo check.** No `architectures/_project.md` → featuretale is not set up here. Don't
+   run the skill; handle the request normally without featuretale. If the request is
+   feature-, change- or bug-sized, add one line, once per session: "featuretale isn't set
+   up in this repo; `/flow-setup` enables it." (`/flow-setup` itself is the exception: it
+   runs when the user asked to set featuretale up.)
+2. **Mode.** Read `auto_invoke` from `_project.md` (missing or empty = `confirm`).
+   - `off`: don't run the skill; handle the request normally.
+   - `suggest`: say in one line which command fits and why, then stop and let the user
+     type it or tell you to go ahead without it.
+   - `confirm`: continue with steps 3–5.
+3. **Leave alone** (no featuretale, no question): questions and explanations, reading or
+   searching code, trivial edits (typos, renames, formatting, comments, a config value, a
+   dependency bump), throwaway scripts, docs-only edits, and anything the user said to "just
+   do".
+4. **Classify,** in this order:
+
+   | Situation | Skill |
+   | --- | --- |
+   | Status questions ("where are we", "what's next", "what's blocked") | `/feature-status` (no question asked) |
+   | Current branch is `feature/<slug>` or `bugfix/<id>-<slug>` with featuretale docs, and the request continues that work ("continue", "next", "implement T3") | the next step for that work: tracker `current_stage` → `/feature-hld`, `/feature-lld`, `/feature-plan`, `/feature-build` or `/feature-review`; a mini-spec → `/small-change` (resume); a bugfix record → `/fix-bug` (resume) |
+   | The request changes something an approved doc defines (a requirement, an API, a schema, the plan) | `/feature-change` |
+   | Existing behaviour is wrong compared with what was intended or documented: error, crash, regression, stack trace | `/fix-bug` |
+   | Undecided: "what if", "how could we", "options for" | `/feature-idea` |
+   | New or different behaviour, sized below | `/small-change` or `/feature-brd` |
+
+   **Sizing a change.** `/feature-brd` if any is true: it needs a new service or data store;
+   another team must change something; it adds a user-facing capability across several
+   screens or APIs; product decisions are still open (who it's for, KPIs, scope); it will
+   take more than about 3 days. Otherwise `/small-change`. An idea in
+   `architectures/_ideas/` that matches the request → `/feature-brd` with that slug.
+   **Bug or change?** "It should already do this" → bug. "It should start doing this" →
+   change.
+
+   This classification wins over the skill that happened to start. If it points to a
+   different skill, offer that one instead (and load it on yes). If the request belongs in
+   "leave alone", drop the skill and handle the request normally.
+
+5. **Confirm** with one question (AskUserQuestion when available). Restate the request in
+   one line, name the track and the reason, and offer:
+   - the chosen skill (marked Recommended),
+   - the nearest alternative when the call was close (e.g. `/small-change` vs
+     `/feature-brd`),
+   - **"Just do it directly (no featuretale)"**.
+
+   Example: *"Add `PATCH /users/:id/status` so admins can deactivate users. This looks like
+   a small change: one endpoint in an existing service, no new store. Run it through
+   `/small-change`?"*
+
+   On "directly", handle the request normally and don't offer featuretale again for the
+   same request this session.
+
+6. **Carry the request forward.** Treat what the user already said as answers: the
+   description seeds the slug and the first interview round, a stack trace or error is
+   the bug symptom, a ticket key is the ticket id. Ask only what's still missing.
+
+Starting automatically never skips a gate, an approval or a branch confirmation. The
+skill then runs exactly as if the user had typed it.

@@ -1,8 +1,7 @@
 ---
 name: feature-brd
-description: Stage 1 of the featuretale delivery flow. Interview the feature owner and write architectures/<slug>/brd.md and tracker.md on a new feature/<slug> branch.
+description: "Stage 1 of the featuretale flow: interview the owner and write the BRD (problem, users, KPIs, scope, user stories, acceptance criteria) and tracker.md on a new feature/<slug> branch. Use when the user wants a new feature or capability that spans several components, needs product decisions, or takes more than a few days: 'build a feature for...', 'we need X for our users', 'write the requirements for...', or when an idea in architectures/_ideas is ready. Not for a contained 1-3 day change (small-change) or a defect (fix-bug)."
 argument-hint: "[feature-name or slug]"
-disable-model-invocation: true
 allowed-tools:
   - Read
   - Glob
@@ -30,6 +29,8 @@ allowed-tools:
 
 **Run by:** anyone: a product owner, a BA, or a solo developer acting as owner.
 **Writes:** `architectures/<slug>/brd.md`, `architectures/<slug>/tracker.md`, branch `feature/<slug>`.
+
+**Started automatically?** If the user did not type this command, first follow conventions §12 (repo check, `auto_invoke` mode, confirmation) and treat their request as the first answers.
 
 ## 1. Load context
 

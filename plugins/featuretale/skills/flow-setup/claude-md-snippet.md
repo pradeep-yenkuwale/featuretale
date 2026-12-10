@@ -11,3 +11,8 @@ This repo uses the featuretale plugin. Feature design docs and status live in `a
 - Approved docs are read-only. Change them with `/feature-change <slug>`.
 - Never hand-edit `tracker.md`. The featuretale skills update it through the plugin's `tracker.sh`.
 - See where everything stands with `/feature-status`.
+- Work requests are routed to the matching featuretale skill (conventions §12, setting
+  `auto_invoke` in `_project.md`): a new multi-part feature → `/feature-brd`, a contained
+  1–3 day change → `/small-change`, a defect → `/fix-bug`, an undecided idea →
+  `/feature-idea`, a change to an approved doc → `/feature-change`. Questions and trivial
+  edits are handled directly.

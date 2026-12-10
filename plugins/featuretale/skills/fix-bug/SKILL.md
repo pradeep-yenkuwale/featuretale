@@ -1,8 +1,7 @@
 ---
 name: fix-bug
-description: featuretale bug-fix track. Reproduce the defect, write a failing test that proves it, find the root cause, fix it, run the regression check, and record everything in architectures/bugfixes/<id>-<slug>/bugfix.md on branch bugfix/<id>-<slug>.
+description: "featuretale bug-fix track: reproduce the defect, write a failing BUG-<id> test, find the root cause, fix it, run the regression check, and record it in architectures/bugfixes/<id>-<slug>/bugfix.md on branch bugfix/<id>-<slug>. Use when existing behaviour is wrong: the user reports a bug, error, crash, regression or stack trace ('X is broken', 'getting a 500 when...', 'this used to work'). Not for new behaviour (small-change), or for a test failing during a feature build."
 argument-hint: "[bug id] [short description]"
-disable-model-invocation: true
 allowed-tools:
   - Read
   - Glob
@@ -16,6 +15,8 @@ allowed-tools:
 # /fix-bug: reproduce → failing test → root cause → fix → regression check
 
 **Writes:** `architectures/bugfixes/<id>-<slug>/bugfix.md`, branch `bugfix/<id>-<slug>`.
+
+**Started automatically?** If the user did not type this command, first follow conventions §12 (repo check, `auto_invoke` mode, confirmation) and treat their request as the first answers.
 
 ## 1. Load context
 

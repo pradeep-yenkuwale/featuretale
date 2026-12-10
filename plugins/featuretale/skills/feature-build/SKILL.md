@@ -1,8 +1,7 @@
 ---
 name: feature-build
-description: Stage 5 of the featuretale delivery flow. Build the approved plan.md tasks test-first, one commit per task, with a test baseline and regression check before and after each task. With no argument, lists planned features on local and remote feature/* branches.
+description: "Stage 5 of the featuretale flow: build a feature's approved plan tasks test-first (baseline, failing test, code, regression check, one commit per task). Use when the user asks to implement, build or continue a feature that has an approved plan: 'start building X', 'do the next task', 'implement T3', or 'continue' when the next stage is execution. Not for code requests outside a planned feature; those go to small-change or fix-bug."
 argument-hint: "[feature-slug] [task-id | next | all]"
-disable-model-invocation: true
 allowed-tools:
   - Read
   - Glob
@@ -21,6 +20,8 @@ task status in the tracker.
 `Bash` is unrestricted here because tasks run the project's own build and test commands.
 Still: never `git push`, never force, never rewrite history, never skip hooks, never touch
 files outside the repo.
+
+**Started automatically?** If the user did not type this command, first follow conventions §12 (repo check, `auto_invoke` mode, confirmation) and treat their request as the first answers.
 
 ## 1. Pick the feature
 

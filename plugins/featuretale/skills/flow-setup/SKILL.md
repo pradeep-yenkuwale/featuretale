@@ -1,8 +1,7 @@
 ---
 name: flow-setup
-description: Detect this repo's stack, build/test/lint/coverage commands, base branch, git host and main modules, and write architectures/_project.md, the profile every featuretale skill reads first. Run once per repo, and again after big changes.
+description: "Set up featuretale in a repository: detect the stack, build/test/lint/coverage commands, base branch and git host, and write architectures/_project.md, the profile every featuretale skill reads. Use when the user asks to set up, install, configure or initialise featuretale or the delivery flow in this repo, or when a featuretale skill reports that the profile is missing or out of date. Re-run with --refresh after big build or CI changes."
 argument-hint: "[--refresh]"
-disable-model-invocation: true
 allowed-tools:
   - Read
   - Glob
@@ -26,6 +25,8 @@ allowed-tools:
 # /flow-setup: write the project profile
 
 You are setting up featuretale in this repository. Output: `architectures/_project.md`.
+
+**Started automatically?** If the user did not type this command, first follow conventions §12 (repo check, `auto_invoke` mode, confirmation) and treat their request as the first answers.
 
 ## 1. Load context
 
@@ -79,6 +80,9 @@ pre-filled from detection):
   `e2e`, `integration` or `unit-mocked`? (suggest the detected level with its evidence)
 - Git host override, if the remote is neither GitHub nor GitLab (self-hosted).
 - Commit convention, if the log shows one different from `feat(<slug>): <task-id> <title>`.
+- When someone asks for work without typing a command, should Claude offer the matching
+  featuretale skill? `confirm` (ask first, default), `suggest` (name the command only) or
+  `off`. Stored as `auto_invoke`.
 - May I run the test and lint commands once now to verify them? (they can be slow)
 
 If the user agrees to verification, run each command once and record `yes` or

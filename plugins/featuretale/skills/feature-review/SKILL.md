@@ -1,8 +1,7 @@
 ---
 name: feature-review
-description: Stage 6 of the featuretale delivery flow. Review a feature/* or bugfix/* branch against its docs with an independent reviewer subagent, write review.md with a GO / NO-GO verdict, and produce a ready-to-paste PR/MR description. NO-GO adds fix tasks and sends the feature back to execution.
+description: "Stage 6 of the featuretale flow: independent review of a feature/* or bugfix/* branch against its docs by the feature-reviewer subagent; writes review.md with GO / NO-GO and a ready-to-paste PR/MR description. Use when the user asks to review the branch, check whether it is ready to merge, or prepare or describe the PR/MR, or says 'continue' after all tasks are done."
 argument-hint: "[feature-slug | bugfix-branch]"
-disable-model-invocation: true
 allowed-tools:
   - Read
   - Glob
@@ -22,6 +21,8 @@ Also reviews `/small-change` and `/fix-bug` branches against `mini-spec.md` / `b
 
 Read-only on code: this skill never edits source or tests. `Bash` is used for git, the
 project's test/lint/coverage commands and the featuretale scripts. Never push or open the PR/MR.
+
+**Started automatically?** If the user did not type this command, first follow conventions §12 (repo check, `auto_invoke` mode, confirmation) and treat their request as the first answers.
 
 ## 1. Load context and branch rule
 

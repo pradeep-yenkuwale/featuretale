@@ -67,7 +67,23 @@ Full names are `/featuretale:<skill>`; the short form works when no other plugin
 | Smaller work | `/small-change` | one `mini-spec.md` (1–3 day changes, incl. API contract and concerns) |
 | Bugs | `/fix-bug` | `bugfix.md` on `bugfix/<id>-<slug>`, failing `BUG-<id>` test first |
 
-Every skill runs only when you type it; Claude never starts a stage on its own.
+### Or just ask
+
+You don't have to remember the commands. Ask in your own words and Claude routes the
+request to the right skill, then asks before starting it:
+
+| You say | Claude offers |
+| --- | --- |
+| "Add an endpoint so admins can deactivate users" | `/small-change` |
+| "We need team workspaces with roles and billing" | `/feature-brd` |
+| "Checkout returns a 500 when the cart is empty" | `/fix-bug` |
+| "What if users could schedule posts?" | `/feature-idea` |
+| "Where are we on payments?" | `/feature-status` (runs straight away; read-only) |
+| "Continue" on a feature branch | the feature's next stage |
+
+Every offer includes **"just do it directly"**, and questions or trivial edits never
+trigger a flow. Set `auto_invoke: confirm | suggest | off` in `architectures/_project.md`
+to choose per repo. Gates and approvals apply either way.
 
 ## What it adds to your repo
 

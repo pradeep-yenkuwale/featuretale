@@ -1,12 +1,17 @@
 ---
 # featuretale project profile. Scripts read the keys in this front matter; keep one key per line.
-featuretale_version: 0.1.0
+featuretale_version: 0.2.0
 updated: {{date}}
 base_branch: main
 git_host: {{github|gitlab}}
 remote: {{origin url}}
 default_branch_prefix: feature/
 commit_convention: "feat(<slug>): <task-id> <title>"
+# When Claude may start featuretale skills from a plain request (no slash command):
+#   confirm  ask first, with a "just do it directly" option (default)
+#   suggest  name the matching command and wait
+#   off      only when the user types the command
+auto_invoke: confirm
 # Commands. Leave a value empty ("") if the repo has no such command; never guess.
 # <path> and <files> are placeholders the skills substitute; never run them literally.
 cmd_install: "{{e.g. npm ci}}"

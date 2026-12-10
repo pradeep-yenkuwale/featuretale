@@ -259,6 +259,10 @@ printf -- '---\nfeaturetale_version: %s\nupdated: 2999-01-01\ncoverage_detail: "
 out=$(PC)
 printf '%s\n' "$out" | grep -q placeholders && ok "placeholders warned" || bad "placeholders warned"
 printf '%s\n' "$out" | grep -q "ac_test_level 'sometimes'" && ok "bad ac_test_level warned" || bad "bad ac_test_level warned"
+printf -- '---\nfeaturetale_version: %s\nupdated: 2999-01-01\ncoverage_detail: ""\nac_test_level: integration\nauto_invoke: always\n---\n' "$ver" > architectures/_project.md
+PC | grep -q "auto_invoke 'always'" && ok "bad auto_invoke warned" || bad "bad auto_invoke warned"
+printf -- '---\nfeaturetale_version: %s\nupdated: 2999-01-01\ncoverage_detail: ""\nac_test_level: integration\nauto_invoke: suggest\n---\n' "$ver" > architectures/_project.md
+expect_rc 0 "valid auto_invoke is OK" PC
 rm architectures/_project.md
 expect_rc 2 "missing profile exits 2" PC
 

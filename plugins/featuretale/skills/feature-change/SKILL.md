@@ -1,8 +1,7 @@
 ---
 name: feature-change
-description: Controlled change to an approved featuretale doc (BRD, HLD, LLD or plan). Records the change and its reason, reopens the affected stage, marks later stages stale, and adds or edits plan tasks, so changes never happen silently.
+description: "Controlled change to an approved featuretale doc (BRD, HLD, LLD or plan): records the change and its reason, reopens the stage, marks later stages stale, and updates plan tasks. Use when the user wants to change the requirements, scope, design, API or schema of a feature whose doc is already approved, or asks to edit an approved brd.md, hld.md, lld.md or plan.md. Use it instead of editing an approved doc directly."
 argument-hint: "<feature-slug> [brd|hld|lld|plan]"
-disable-model-invocation: true
 allowed-tools:
   - Read
   - Glob
@@ -26,6 +25,8 @@ allowed-tools:
 # /feature-change: change an approved doc, on the record
 
 Approved docs are read-only. This skill is the only way to change one.
+
+**Started automatically?** If the user did not type this command, first follow conventions §12 (repo check, `auto_invoke` mode, confirmation) and treat their request as the first answers.
 
 ## 1. Load context
 

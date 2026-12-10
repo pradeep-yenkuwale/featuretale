@@ -1,8 +1,7 @@
 ---
 name: feature-status
-description: Read-only featuretale status. Lists every feature across local and remote feature/* branches with its stage, task progress, blockers and stale docs, or shows one feature in detail.
+description: "Read-only featuretale status: every feature on local and remote feature/* branches with its stage, task progress, blockers, stale docs and the next command, or one feature in detail. Use when the user asks where things stand: 'status', 'what's in progress', 'where are we on X', 'what's next', 'what's blocked'."
 argument-hint: "[feature-slug] [--fetch]"
-disable-model-invocation: true
 allowed-tools:
   - Read
   - Glob
@@ -22,6 +21,8 @@ allowed-tools:
 ---
 
 # /feature-status: where every feature stands
+
+**Started automatically?** If the user did not type this command, follow conventions §12.1 (repo check) only; this skill is read-only and runs without asking.
 
 **Read-only.** Never edit files, switch branches, or change the tracker.
 

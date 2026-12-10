@@ -1,8 +1,7 @@
 ---
 name: small-change
-description: Small enhancement track for featuretale (roughly 1–3 days). One mini-spec.md (problem, acceptance criteria, impact map, tasks) on feature/<slug>, then test-first execution and the same review, without the full BRD/HLD/LLD flow.
+description: "featuretale track for a contained enhancement (about 1-3 days, no new service, no new data store, no other team): one mini-spec (problem, acceptance criteria, API contract and concerns, impact map, tasks) on feature/<slug>, then a test-first build and the same review. Use when the user asks to add or change one specific behaviour: an endpoint, field, validation, screen, option, flag or rule ('add an endpoint to...', 'let users...', 'make X also...'). Not for defects (fix-bug), large features (feature-brd) or trivial edits such as typos, renames or formatting."
 argument-hint: "[change description or slug]"
-disable-model-invocation: true
 allowed-tools:
   - Read
   - Glob
@@ -18,6 +17,8 @@ allowed-tools:
 **Use for:** enhancements of about 1–3 days with no new service, no new data store and no
 cross-team dependency. If the interview shows it is bigger, stop and recommend `/feature-brd`.
 **Writes:** `architectures/small-changes/<slug>/mini-spec.md`, branch `feature/<slug>`.
+
+**Started automatically?** If the user did not type this command, first follow conventions §12 (repo check, `auto_invoke` mode, confirmation) and treat their request as the first answers.
 
 ## 1. Load context
 

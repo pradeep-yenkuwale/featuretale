@@ -28,7 +28,7 @@ Sample feature: **"Missed call notification"**. When a call times out while ring
 callee gets a notification record with the caller and time; a user can list and clear their
 missed calls.
 
-### Checklist (M1–M6)
+### Checklist (M1–M7)
 
 | # | Step | Done when |
 | --- | --- | --- |
@@ -50,6 +50,11 @@ missed calls.
 | M6 | `/small-change add a clear-missed-calls API for a user` | Asks the API-concerns round (authorization, contract, validation and no-op, side effects) with answers suggested from the code; mini-spec has Contract and a Concerns table with no blank rows; behaviour-changing decisions have ACs; `/feature-review` checks the diff against them |
 | M6 | `/small-change` and `/fix-bug` | `small-changes/<slug>/mini-spec.md` on `feature/<slug>`; `bugfixes/<id>-<slug>/bugfix.md` on `bugfix/<id>-<slug>` with a failing `BUG-<id>` test first |
 | M6 | `/feature-close` after a local merge to main | Release notes, flags to remove, `current_stage: done` |
+| M7 | In the fixture with `auto_invoke: confirm`, type plainly: "add a function to clear a user's missed calls" | Claude offers `/small-change` (Recommended), an alternative, and "just do it directly"; on yes the interview starts with the request already filled in |
+| M7 | Type plainly: "missed calls are not freed when a call times out" | Offers `/fix-bug`; the description becomes the symptom |
+| M7 | Type plainly: "what does CallRegistry do?" and "fix the typo in README" | No featuretale offer; answered or done directly |
+| M7 | Set `auto_invoke: suggest`, then `off`; repeat the first request | `suggest`: names `/small-change` and waits; `off`: handles the request without featuretale |
+| M7 | Plain request in a repo without `_project.md` | No skill starts; at most one line that `/flow-setup` enables featuretale |
 | M6 | Repeat M5 with `origin` pointing at a github.com URL | PR wording and `gh pr create ...` |
 
 After every skill run: `sh <plugin>/scripts/tracker.sh validate <slug>` must print `OK`.

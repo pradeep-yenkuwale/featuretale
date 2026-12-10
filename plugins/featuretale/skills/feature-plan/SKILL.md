@@ -1,8 +1,7 @@
 ---
 name: feature-plan
-description: Stage 4 of the featuretale delivery flow. Turn the approved BRD, HLD and LLD into plan.md, a list of small, test-first, verifiable tasks, and fill the tracker's Tasks table. Adds no new requirements.
+description: "Stage 4 of the featuretale flow: turn the approved BRD, HLD and LLD into plan.md, small test-first tasks with verify commands, and fill the tracker's Tasks table. Use when a feature's LLD is approved and the user asks to plan, break down or sequence the work, or says 'continue' or 'next step' on a feature whose next stage is plan."
 argument-hint: "[feature-slug]"
-disable-model-invocation: true
 allowed-tools:
   - Read
   - Glob
@@ -31,6 +30,8 @@ Tasks table in `tracker.md` (through `tracker.sh task`).
 
 This stage adds **no new requirements**. If something needed for a task is missing from the
 BRD/HLD/LLD, record it as an Open question and suggest `/feature-change`. Don't invent it.
+
+**Started automatically?** If the user did not type this command, first follow conventions §12 (repo check, `auto_invoke` mode, confirmation) and treat their request as the first answers.
 
 ## 1. Load context and gate
 

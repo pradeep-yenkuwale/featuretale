@@ -13,8 +13,8 @@ about what a delivery flow "ought" to have.
 | 2 | AC evidence level hardcoded | **Included in 0.1.0** |
 | 3 | Separate PASS / FAIL / NOT-EVALUATED | **Included in 0.1.0** |
 | 4 | Profile staleness and version drift | **Included in 0.1.0** |
-| 5 | `contract_tests:` in the profile | Planned (0.2.0) |
-| 6 | Enforce the do-not-touch list | Planned (0.2.0) |
+| 5 | `contract_tests:` in the profile | Planned (0.3.0) |
+| 6 | Enforce the do-not-touch list | Planned (0.3.0) |
 
 ## The filter
 

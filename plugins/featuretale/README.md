@@ -51,8 +51,15 @@ locally installed plugins; configure the plugin in that environment separately.
 ## Skills
 
 Full names are `/featuretale:<skill>`. The short form (`/feature-brd`) works unless another
-command uses the same name. All skills run only when you type them
-(`disable-model-invocation: true`), so Claude never starts a stage on its own.
+command uses the same name.
+
+**Plain requests work too.** Ask in your own words ("add an endpoint to deactivate users",
+"login fails with a 500", "where are we on payments?") and Claude picks the matching skill,
+then asks before starting it: the recommended skill, the nearest alternative, or "just do
+it directly". Questions and trivial edits are handled without featuretale. Control it per
+repo with `auto_invoke` in `_project.md`: `confirm` (default), `suggest` (only name the
+command) or `off` (only typed commands). `/feature-close` always needs typing. Routing
+rules: conventions §12.
 
 | Step | Skill | Writes |
 | --- | --- | --- |

@@ -5,6 +5,29 @@ MAJOR for breaking changes to the tracker format, file layout or skill names; MI
 skills or stages; PATCH for prompt and script fixes. Teams can pin a version and upgrade on
 purpose.
 
+## [0.2.0] - 2026-12-10
+
+Claude can now pick the right featuretale skill from a plain request, without a slash
+command, and asks before starting it.
+
+### Added
+
+- Automatic routing (conventions §12). Every skill except `/feature-close` can be started
+  by Claude when a request matches. Before starting, it checks the repo is set up, reads
+  the `auto_invoke` setting, classifies the request (status, continue the current feature,
+  change to an approved doc, bug, idea, small change or full feature, with a sizing rule
+  for small vs full) and asks one question with the recommended skill, the nearest
+  alternative, and "just do it directly". Questions and trivial edits are left alone.
+- `auto_invoke: confirm | suggest | off` in `_project.md` (default `confirm`), asked by
+  `/flow-setup` and validated by `profile-check.sh`.
+
+### Changed
+
+- Skill descriptions rewritten as triggers: what the skill does, the requests it fits,
+  and which skill to use instead for near misses.
+- The optional `CLAUDE.md` snippet lists the routing, so it applies in any session.
+- A skill started from a request treats what the user already said as the first answers.
+
 ## [0.1.0] - 2026-12-10
 
 First public release.

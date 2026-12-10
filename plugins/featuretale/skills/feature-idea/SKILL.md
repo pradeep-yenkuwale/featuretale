@@ -1,8 +1,7 @@
 ---
 name: feature-idea
-description: Optional step before stage 1 of the featuretale delivery flow. Brainstorm a rough idea into 3–5 approaches with value, effort, risks and an MVP, let the user choose, and write architectures/_ideas/<slug>/idea.md. No approval gate and no branch.
+description: "Shape a rough, undecided product idea into 3-5 options (value, effort, risks, MVP) and write architectures/_ideas/<slug>/idea.md, with no branch and no approval gate. Use when the user is exploring or brainstorming rather than asking for a build: 'I have an idea...', 'what if we...', 'how could we...', 'should we build...', 'give me options for...'. Not for a decided feature with known requirements (feature-brd) or a concrete small change (small-change)."
 argument-hint: "[rough idea]"
-disable-model-invocation: true
 allowed-tools:
   - Read
   - Glob
@@ -27,6 +26,8 @@ allowed-tools:
 **Run by:** anyone with a rough idea that isn't shaped yet.
 **Writes:** `architectures/_ideas/<slug>/idea.md`. No tracker, no branch, no approval gate:
 many ideas never become features.
+
+**Started automatically?** If the user did not type this command, first follow conventions §12 (repo check, `auto_invoke` mode, confirmation) and treat their request as the first answers.
 
 ## 1. Load context
 

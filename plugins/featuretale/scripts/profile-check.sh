@@ -5,7 +5,7 @@
 # them. Checks:
 #   - featuretale_version matches the installed plugin version
 #   - keys added in later plugin versions are present (coverage_detail, ac_test_level)
-#   - ac_test_level has a valid value
+#   - ac_test_level and auto_invoke have valid values
 #   - no {{template}} placeholders are left in the front matter
 #   - `updated:` is not older than the last commit touching a manifest, lockfile, CI or test config
 #
@@ -54,6 +54,13 @@ lvl=$(get ac_test_level)
 case "$lvl" in
   ""|e2e|integration|unit-mocked) ;;
   *) warn "ac_test_level '$lvl' is not one of e2e, integration, unit-mocked" ;;
+esac
+
+# 3b. valid auto_invoke
+ai=$(get auto_invoke)
+case "$ai" in
+  ""|confirm|suggest|off) ;;
+  *) warn "auto_invoke '$ai' is not one of confirm, suggest, off" ;;
 esac
 
 # 4. leftover template placeholders

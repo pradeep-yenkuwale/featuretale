@@ -1,8 +1,7 @@
 ---
 name: feature-lld
-description: Stage 3 of the featuretale delivery flow. Read the approved BRD and HLD plus the real code, interview the developer, and write architectures/<slug>/lld.md with API specs, schemas, an impact map and a test plan.
+description: "Stage 3 of the featuretale flow: read the approved BRD and HLD plus the real code, and write lld.md with API specs, schemas, an error matrix, an impact map and a test plan. Use when a feature's HLD is approved and the user asks for its detailed or low-level design, API or schema design, or says 'continue' or 'next step' on a feature whose next stage is lld."
 argument-hint: "[feature-slug]"
-disable-model-invocation: true
 allowed-tools:
   - Read
   - Glob
@@ -30,6 +29,8 @@ allowed-tools:
 
 **Run by:** the developer(s) who will build it, with tech-lead review.
 **Writes:** `architectures/<slug>/lld.md`, including the **Impact map**.
+
+**Started automatically?** If the user did not type this command, first follow conventions §12 (repo check, `auto_invoke` mode, confirmation) and treat their request as the first answers.
 
 ## 1. Load context and gate
 

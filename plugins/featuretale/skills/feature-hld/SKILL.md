@@ -1,8 +1,7 @@
 ---
 name: feature-hld
-description: Stage 2 of the featuretale delivery flow. Read the approved BRD and the current architecture, interview the tech lead, and write architectures/<slug>/hld.md.
+description: "Stage 2 of the featuretale flow: read the approved BRD and the current architecture, interview the tech lead, and write hld.md (components, data flow, integrations, security, observability, ADRs). Use when a feature's BRD is approved and the user asks for its high-level design or architecture, or says 'continue' or 'next step' on a feature whose next stage is hld."
 argument-hint: "[feature-slug]"
-disable-model-invocation: true
 allowed-tools:
   - Read
   - Glob
@@ -28,6 +27,8 @@ allowed-tools:
 # /feature-hld: High-Level Design (stage 2)
 
 **Run by:** tech lead or architect. **Writes:** `architectures/<slug>/hld.md`.
+
+**Started automatically?** If the user did not type this command, first follow conventions §12 (repo check, `auto_invoke` mode, confirmation) and treat their request as the first answers.
 
 ## 1. Load context and gate
 
