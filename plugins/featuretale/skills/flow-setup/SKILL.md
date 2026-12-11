@@ -199,8 +199,10 @@ whose evidence no longer exists are removed only after a yes.
 ## 5. Optional team setup (ask once, each defaults to "no")
 
 - **CLAUDE.md note:** append `${CLAUDE_SKILL_DIR}/claude-md-snippet.md` to the repo's
-  `CLAUDE.md` (create it if missing), so normal sessions know about `architectures/` and
-  the tracker even when no skill is running.
+  `CLAUDE.md` (create it if missing), so normal sessions know about `architectures/`, the
+  tracker and the naming and comment rules even when no skill is running. On a refresh,
+  if `CLAUDE.md` already has a "Delivery flow (featuretale)" section from an older
+  version, show the diff and offer to replace that section only.
 - **Project-scope plugin:** show the `.claude/settings.json` snippet from the plugin
   README (`extraKnownMarketplaces` + `enabledPlugins`) and offer to add it. Merge into an
   existing file; never overwrite other keys.

@@ -5,6 +5,27 @@ MAJOR for breaking changes to the tracker format, file layout or skill names; MI
 skills or stages; PATCH for prompt and script fixes. Teams can pin a version and upgrade on
 purpose.
 
+## [0.4.3] - 2026-12-11
+
+Comments that follow the rules: a mechanical check, clearer rules, and the rules where code is written.
+
+### Added
+
+- **`code-check.sh comments`**: lists the comments a branch added that break the rules,
+  in any language with `//`, `#`, `--` or `/* */` comments: `entry` (on a single enum
+  member, map or object entry, or list item), `long` (over 3 lines), `history` ("added
+  for", "updated", task ids, dates), `comparison` ("same as above", "sharper reason"),
+  `naming` (why a name was chosen), `appended` (stacked on an existing comment instead
+  of editing it). The build fixes each one or logs why it stays; the review reports the
+  rest (`history`, `appended` Major; the others Minor).
+- Comment rules: no comments on single entries (one line above the declaration, or a
+  named constant), each comment stands alone, no naming stories, facts about other
+  services go in `_service.md`, and the rules win over a file's habit of commenting
+  every line.
+- A short comment checklist right where code is written in `/feature-build`,
+  `/small-change` and `/fix-bug`, and the naming and comment rules in the CLAUDE.md note
+  so plain prompts follow them too. `/flow-setup --refresh` offers to update an older note.
+
 ## [0.4.2] - 2026-12-11
 
 Service context: a map of each service that skills read first and features keep current.

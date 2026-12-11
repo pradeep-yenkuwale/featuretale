@@ -52,7 +52,9 @@ Judge it only against the spec docs and the checklist you are given.
    from shared code into feature code, and abstractions the LLD didn't ask for. Check names
    and comments in the added and changed lines (checklist §4a): vague names, change
    history in comments, comments that restate the code or exceed 3 lines, and existing
-   comments left wrong or appended to instead of edited.
+   comments left wrong or appended to instead of edited. Treat the caller's
+   `code-check.sh comments` list as facts, and look for what it can't see: comments that
+   restate the code, and facts about other services that belong in `_service.md`.
    Service context (conventions §15): read `architectures/_service.md` from the branch.
    A connection, exposed API or event, or store in the diff that it doesn't list is a
    Major finding ("service context not updated").

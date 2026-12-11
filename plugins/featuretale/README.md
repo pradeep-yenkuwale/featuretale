@@ -165,7 +165,7 @@ All in `scripts/`, POSIX sh + awk, no other dependencies (macOS, Linux, Git Bash
 | `changed-coverage.sh` | changed-line coverage from `git diff` + lcov, Cobertura XML or JaCoCo XML → PASS / FAIL / NOT-EVALUATED |
 | `ac-coverage.sh` | a named test exists for every `AC-n` in a spec (`--bug <id>` for bug fixes) |
 | `load-check.sh` | `host` (target allowed?), `run` (runs `cmd_loadtest` safely, samples `cmd_load_monitor`), `analyze` (k6 / JMeter / vegeta / generic CSV → load curve, knee, saturation, recovery, drift, targets) |
-| `code-check.sh` | `complexity` (no function over `complexity_max`) and `deps` (no new circular dependencies) on changed files |
+| `code-check.sh` | `complexity` (no function over `complexity_max`), `deps` (no new circular dependencies) and `comments` (added comments that break the comment rules) on changed files |
 | `profile-check.sh` | profile drift: version, missing keys, placeholders, stale commands |
 
 Every gate reports **PASS**, **FAIL** or **NOT-EVALUATED** with a reason. A check that has

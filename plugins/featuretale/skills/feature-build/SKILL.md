@@ -88,6 +88,13 @@ For each selected task, re-read **only** that task in `plan.md` and the LLD sect
    Name every function, variable and object key after its responsibility, and comment
    only purpose and need, within 1–3 lines (§13 "Names" and "Comments"). Before touching a
    commented block, read its comment and update it in place if the change makes it wrong.
+   **Comment check** (conventions §13), for every comment you add or change:
+   no comment on a single enum member, map/object entry or list item (one line above the
+   whole declaration if they share a reason, or a named constant); 1–3 lines, only where a
+   reader would otherwise miss a fact; no history, task ids, naming stories or "same as
+   above"; edit an existing comment in place, never stack a new one on it; facts about
+   other services go in `_service.md`. The file's existing habit doesn't count: if it
+   comments every line, don't copy it.
    Run the task's verify command. A new shared module, pattern or cross-module move the
    LLD didn't plan: stop and ask (§13 "Design changes").
 6. **Regression:** rerun the baseline tests. Any test that passed before and fails now is a
@@ -107,6 +114,9 @@ For each selected task, re-read **only** that task in `plan.md` and the LLD sect
      the code or record history ("added for T3", "updated:"); cut comments over 3 lines;
      make sure every existing comment on a changed block still describes it, rewritten in
      place rather than appended to;
+   - `${CLAUDE_PLUGIN_ROOT}/scripts/code-check.sh comments --worktree`: fix each listed
+     comment (delete it, move one line above the whole declaration, or edit it in place),
+     or keep it with `tracker.sh log <slug> "comment kept: <file:line> (<why>)"`;
    - rerun verify + baseline.
 8. **Lint:** run `cmd_lint` if defined.
 9. **Commit:** the task's status goes in the same commit as its code. A commit cannot
@@ -183,7 +193,7 @@ When every task is `done`:
    `${CLAUDE_PLUGIN_ROOT}/scripts/changed-coverage.sh` and
    `${CLAUDE_PLUGIN_ROOT}/scripts/ac-coverage.sh architectures/<slug>/brd.md`,
    `${CLAUDE_PLUGIN_ROOT}/scripts/tracker.sh red-check <slug>`, and
-   `${CLAUDE_PLUGIN_ROOT}/scripts/code-check.sh complexity` and `... deps`. Report each result as
+   `${CLAUDE_PLUGIN_ROOT}/scripts/code-check.sh complexity`, `... deps` and `... comments`. Report each result as
    PASS / FAIL / NOT-EVALUATED (conventions §11). A coverage or AC FAIL means work is left:
    add the missing tests before handing over to review. A red-check FAIL can't be fixed
    after the fact: say which tasks have no red evidence; the review reports it.

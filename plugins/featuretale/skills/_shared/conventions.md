@@ -453,6 +453,26 @@ file names keep whatever convention the existing schema, API or folder already u
 - **`TODO` only with an owner and a tracked reason** (`TODO(T7): …` or a ticket), never
   as a note to self; the review flags any other.
 - Generated code, vendored and third-party files are left alone.
+- **No comments on single entries.** An enum member, a key in an object or map, a list
+  item, a config entry or a single assignment gets no comment of its own. If the entries
+  share a reason, write one line above the whole declaration; if one value needs
+  explaining, give it a named constant (`NO_SOUND = ''`) instead of a comment. A `case` or
+  `if` branch may have one line when it carries a rule the code can't show.
+- **Each comment stands alone.** No "same as above", "same marker, sharper reason",
+  "unlike X", "like the one before": a reader may see only this comment.
+- **No naming stories.** Don't explain why a name was chosen ("named X to sit beside Y");
+  the name has to speak for itself.
+- **Facts about other services go in `_service.md`,** not in code comments: who publishes or
+  consumes an event, which service or policy owns a rule (§15). A comment may still say
+  what this code must do because of it, in one line.
+- **The rules beat the file's habit.** If the surrounding code comments every line or
+  every entry, don't copy it: new and changed code follows these rules. Existing comments
+  on lines the task doesn't change stay as they are; log the over-commenting as a
+  suggestion, don't rewrite it.
+- **Checked.** `SCRIPTS/code-check.sh comments` lists the comments a branch added that
+  break these rules (entry, long, history, comparison, naming, appended). Each item is
+  fixed, or kept with a one-line reason in the tracker log
+  (`tracker.sh log <slug> "comment kept: <file:line> (<why>)"`).
 
 **Design patterns: only when the problem has the shape.** Follow the patterns the repo
 already uses (recorded in `_project.md`). Introduce a new one (adapter for an external

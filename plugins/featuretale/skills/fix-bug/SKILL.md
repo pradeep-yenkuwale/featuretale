@@ -51,7 +51,10 @@ allowed-tools:
 5. **Fix:** the smallest change that addresses the root cause. No unrelated refactors. Reuse
    existing constants and helpers, name what you add after its responsibility, and update
    an existing comment in place if the fix changes what its block does, never adding a
-   "fixed BUG-<id>" note (conventions §13); if the fix pushes a function above
+   "fixed BUG-<id>" note (conventions §13); run `code-check.sh comments --worktree` and fix
+   what it lists. A bug fix is the most common place for a history comment ("fix for
+   the timeout bug"): the commit message says that, the comment says why the code is as it
+   is, or nothing. If the fix pushes a function above
    `complexity_max`, split that function, and run `code-check.sh complexity --worktree`.
 6. **Verify:** the `BUG-<id>` test passes (`${CLAUDE_PLUGIN_ROOT}/scripts/ac-coverage.sh --bug <id>`
    confirms it is named correctly); rerun the baseline (no regressions; never edit an

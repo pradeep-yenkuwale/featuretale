@@ -97,6 +97,10 @@ a Blocker.
       and object keys name the domain thing (*first name*, *last name*, not *name1*, *data*,
       *obj*, *temp*) in the language's and repo's casing, and the same concept has the same
       name as elsewhere in the code and the LLD. Vague or inconsistent names in new public code → Major; elsewhere → Minor.
+- [ ] `code-check.sh comments` lists nothing, or each listed comment has a `comment kept:`
+      reason in the tracker log. No comment on a single enum member, map/object entry or
+      list item; no "same as above" wording; no naming stories; facts about other services
+      are in `_service.md`, not comments.
 - [ ] Comments in the diff explain purpose and need (what the block is for, why it's
       needed), at most 3 lines per function or block, none on obvious code. Change history
       in comments ("added for T3", "updated:", "changed from") → Major. A changed block

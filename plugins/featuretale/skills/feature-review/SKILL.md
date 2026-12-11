@@ -78,8 +78,10 @@ On `git log <base>..HEAD` and `git diff <base>...HEAD`:
    (`console.log`, `print(`, `println`, `System.out`, `fmt.Println`, `dbg!`, `var_dump`,
    `debugPrint`, `debugger`, ...), new `TODO`/`FIXME`, commented-out code, unrelated
    files, commit messages not following the convention.
-7. **Code level:** `${CLAUDE_PLUGIN_ROOT}/scripts/code-check.sh complexity --base <base>` and
-   `... deps --base <base>`; copy each result. Complexity over the limit in a function the
+7. **Code level:** `${CLAUDE_PLUGIN_ROOT}/scripts/code-check.sh complexity --base <base>`,
+   `... deps --base <base>` and `... comments --base <base>`; copy each result. Each listed
+   comment without a `comment kept:` line in the tracker log is a finding: `history` or
+   `appended` → **Major**; `entry`, `long`, `comparison`, `naming` → Minor. Complexity over the limit in a function the
    branch added or changed is a **Major** finding; over the limit only in untouched
    functions of a changed file is a Minor note. A cycle through a changed file is a
    **Blocker**. Then read the diff for reuse (conventions §13): duplicated helper or service

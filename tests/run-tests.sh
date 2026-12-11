@@ -13,7 +13,7 @@ trap 'rm -rf "$WORK"' EXIT INT TERM
 
 pass=0; fail=0
 ok()   { pass=$((pass + 1)); printf '  ok   %s\n' "$1"; }
-bad()  { fail=$((fail + 1)); printf '  FAIL %s\n' "$1"; [ -n "${2:-}" ] && printf '       %s\n' "$2"; }
+bad()  { fail=$((fail + 1)); printf '  FAIL %s\n' "$1"; [ -n "${2:-}" ] && printf '       %s\n' "$2"; return 0; }
 # expect_rc <expected rc> <name> <command...>
 expect_rc() {
   want=$1; name=$2; shift 2
@@ -433,6 +433,64 @@ rm src/cycle
 sed '/cmd_dep_check/d' architectures/_project.md > p.x && mv p.x architectures/_project.md
 expect_rc 2 "no cmd_dep_check is NOT-EVALUATED" CC deps
 expect_rc 64 "unknown check is a usage error" CC lint
+
+echo "code-check.sh comments"
+new_repo "$WORK/comments" ""
+mkdir -p src
+cat > src/types.ts <<'TS'
+export enum Kind {
+  // Rings a callee whose app is closed.
+  // An open app is rung over the socket.
+  CALL_INCOMING = 'call.incoming',
+}
+// Builds the push copy for a notification.
+function copyFor(kind: Kind) {
+  switch (kind) {
+    default:
+      return { title: 'App' };
+  }
+}
+TS
+printf 'def total(items):\n    return sum(items)\n' > src/calc.py
+git add . && git commit -qm init && git switch -qc feature/comments-check
+expect_rc 2 "comments: no changed files is NOT-EVALUATED" CC comments
+cat > src/types.ts <<'TS'
+export enum Kind {
+  // Rings a callee whose app is closed.
+  // An open app is rung over the socket.
+  CALL_INCOMING = 'call.incoming',
+  // Someone asked to be called. Named call.request to sit beside friend.request.
+  CALL_REQUEST = 'call.request',
+}
+const MUTED = {
+  // Same marker, sharper reason: it is the only channel.
+  [Kind.CALL_REQUEST]: '',
+};
+// Builds the push copy for a notification.
+// Updated for T4: call requests added.
+function copyFor(kind: Kind) {
+  switch (kind) {
+    // No time was agreed, so the copy must not suggest one.
+    case Kind.CALL_REQUEST:
+      return { title: 'Call request' };
+    default:
+      return { title: 'App' };
+  }
+}
+TS
+git commit -qam "call request"
+CM=$(CC comments); rc=$?
+expect_eq "1" "$rc" "comments: rule breaks are FAIL"
+printf '%s\n' "$CM" | grep -q "^src/types.ts:5-5	entry,naming" && ok "comments: enum member comment and naming story" || bad "comments: enum member comment and naming story" "$CM"
+printf '%s\n' "$CM" | grep -q "^src/types.ts:9-9	entry,comparison" && ok "comments: map entry comment with comparison" || bad "comments: map entry comment with comparison" "$CM"
+printf '%s\n' "$CM" | grep -q "^src/types.ts:12-13	history,appended" && ok "comments: history appended to an existing comment" || bad "comments: history appended to an existing comment" "$CM"
+printf '%s\n' "$CM" | grep -q "No time was agreed" && bad "comments: a one-line case comment is allowed" || ok "comments: a one-line case comment is allowed"
+printf '%s\n' "$CM" | grep -q "Rings a callee" && bad "comments: untouched comments are ignored" || ok "comments: untouched comments are ignored"
+printf 'def total(items):\n    # Sums the order lines before tax.\n    # Tax is added later by the invoice service because rates differ by region.\n    # It must not round here: rounding happens once per invoice.\n    # Previously rounded per line.\n    return sum(items)\n' > src/calc.py
+printf '// Validates a refund before it reaches the payment provider.\nexport const x = 1;\n' > src/new.ts
+CM=$(CC comments --worktree)
+printf '%s\n' "$CM" | grep -q "^src/calc.py:2-5	long,history" && ok "comments: Python # comment over 3 lines with history (worktree)" || bad "comments: Python # comment over 3 lines with history (worktree)" "$CM"
+printf '%s\n' "$CM" | grep -q "^src/new.ts:" && bad "comments: a good comment in a new untracked file passes" || ok "comments: a good comment in a new untracked file passes"
 
 echo "load-check.sh"
 LC() { sh "$S/load-check.sh" "$@"; }

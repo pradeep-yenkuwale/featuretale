@@ -15,6 +15,13 @@ This repo uses the featuretale plugin. Feature design docs and status live in `a
 - Approved docs are read-only. Change them with `/feature-change <slug>`.
 - Never hand-edit `tracker.md`. The featuretale skills update it through the plugin's `tracker.sh`.
 - See where everything stands with `/feature-status`.
+- Code you write here, with or without a featuretale command:
+  - Names say their responsibility in the language's casing (*first name*, never *name1*,
+    *data*, *obj*); a function names its job (*deactivate user*).
+  - Comments say why a function or block exists, 1–3 lines, only where needed. None on a
+    single enum member, map/object key or list item; no change history, task ids, naming
+    stories or "same as above"; edit an existing comment in place, never stack a new one.
+  - Don't copy the file's habit if it comments every line.
 - Work requests are routed to the matching featuretale skill (conventions §12, setting
   `auto_invoke` in `_project.md`): a new multi-part feature → `/feature-brd`, a contained
   1–3 day change → `/small-change`, a defect → `/fix-bug`, an undecided idea →

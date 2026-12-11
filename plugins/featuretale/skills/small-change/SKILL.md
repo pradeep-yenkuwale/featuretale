@@ -82,13 +82,21 @@ recommend `/feature-brd`.
 
 ## 4. Build (same rules as /feature-build)
 
+**Comment check** (conventions §13), for every comment you add or change:
+no comment on a single enum member, map/object entry or list item (one line above the
+whole declaration if they share a reason, or a named constant); 1–3 lines, only where a
+reader would otherwise miss a fact; no history, task ids, naming stories or "same as
+above"; edit an existing comment in place, never stack a new one on it; facts about
+other services go in `_service.md`. The file's existing habit doesn't count: if it
+comments every line, don't copy it.
+
 For each task: baseline tests for touched code (stop on red) → write failing tests, run
 them, and log `<Tn> red: <tests> failing (<reason>)` in the mini-spec Log before any code
 (conventions §10) → reuse check (conventions §13: existing constants, helpers, services in
 `shared_paths`) → implement
 → verify → rerun baseline (no regressions; never edit existing tests to pass without asking)
 → refactor (constants, duplication, names and comments per conventions §13,
-`code-check.sh complexity --worktree` and `deps` `--worktree`) → lint → commit `feat(<slug>): <Tn> <title>` → tick the task in the mini-spec with the SHA.
+`code-check.sh complexity --worktree`, `deps --worktree` and `comments --worktree`) → lint → commit `feat(<slug>): <Tn> <title>` → tick the task in the mini-spec with the SHA.
 Stop rules: tests fail twice, or the change outgrows the mini-spec → mark the task
 blocked with a reason and ask. When all tasks are done, run the full suite, `cmd_coverage`,
 `${CLAUDE_PLUGIN_ROOT}/scripts/changed-coverage.sh` and
