@@ -87,6 +87,9 @@ and trivial edits never trigger a flow, so it stays out of the way for small thi
 - **Clean, reusable code.** Before writing, each task reuses existing constants, helpers and
   services; imports stay one-way, so no circular dependencies; any function above your
   complexity limit (e.g. 5) is split into small reusable functions. Both are checked by script.
+  Names say what each thing is for (*first name*, not *name1*, in your language's casing), and comments explain why a
+  block exists in 1–3 lines, with no change history; existing comments are edited, not
+  appended to.
 - **Behaviour under load.** An optional load test shows how latency, throughput and errors
   change as load rises, where the system slows down and stops scaling, what runs out
   first, and whether it recovers. It runs only against safe targets, never production or

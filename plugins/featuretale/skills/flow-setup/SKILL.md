@@ -89,6 +89,11 @@ Look, don't guess. For each value, note the file that proves it.
 - **Layout:** top-level source folders, main modules (name + one-line purpose from their
   README/index/module file), where tests live, notable patterns (DI, repositories,
   events, DTO validation). Max ~15 modules; group the rest.
+- **Naming and comment style** (from a few representative files per language): casing
+  for functions, variables, types, constants and files; the casing of JSON keys and
+  database columns; the doc-comment format and whether it uses `@param`/`@returns` tags.
+  Record it under "Conventions found in the code"; conventions §13 uses it for every
+  name and comment the flow writes.
 - **Existing `architectures/`:** list feature folders already present.
 
 ## 3. Interview

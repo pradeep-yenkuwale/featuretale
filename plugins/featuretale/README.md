@@ -116,6 +116,9 @@ Typing `/feature-` lists the whole flow in order.
 - **Clean code, measured.** Each task reuses existing constants, helpers and services before
   writing new ones, keeps imports one-way (no circular dependencies), and splits any
   function above `complexity_max` into small reusable functions; `code-check.sh` measures both.
+  Names say what each function, variable and key is responsible for, and comments (1–3
+  lines, only where needed) explain purpose and need, never change history; existing
+  comments are updated in place.
 - **Behaviour under load (optional).** `/feature-loadtest` runs a smoke run, then a step,
   spike or soak load against a safe target, and reports how the system behaves: latency
   and throughput as load rises, where it slows down (knee) and stops scaling, what runs

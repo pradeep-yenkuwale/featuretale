@@ -85,8 +85,8 @@ them, and log `<Tn> red: <tests> failing (<reason>)` in the mini-spec Log before
 (conventions §10) → reuse check (conventions §13: existing constants, helpers, services in
 `shared_paths`) → implement
 → verify → rerun baseline (no regressions; never edit existing tests to pass without asking)
-→ refactor (constants, duplication, `code-check.sh complexity --worktree` and `deps`
-`--worktree`) → lint → commit `feat(<slug>): <Tn> <title>` → tick the task in the mini-spec with the SHA.
+→ refactor (constants, duplication, names and comments per conventions §13,
+`code-check.sh complexity --worktree` and `deps` `--worktree`) → lint → commit `feat(<slug>): <Tn> <title>` → tick the task in the mini-spec with the SHA.
 Stop rules: tests fail twice, or the change outgrows the mini-spec → mark the task
 blocked with a reason and ask. When all tasks are done, run the full suite, `cmd_coverage`,
 `${CLAUDE_PLUGIN_ROOT}/scripts/changed-coverage.sh` and

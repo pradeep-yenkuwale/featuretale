@@ -90,6 +90,15 @@ a Blocker.
 - [ ] New shared code sits in `shared_paths` and depends on nothing feature-specific.
 - [ ] Design patterns are the repo's existing ones or named in the LLD; unnecessary
       abstraction → Minor.
+- [ ] Names the branch adds say their responsibility: functions name their job, variables
+      and object keys name the domain thing (*first name*, *last name*, not *name1*, *data*,
+      *obj*, *temp*) in the language's and repo's casing, and the same concept has the same
+      name as elsewhere in the code and the LLD. Vague or inconsistent names in new public code → Major; elsewhere → Minor.
+- [ ] Comments in the diff explain purpose and need (what the block is for, why it's
+      needed), at most 3 lines per function or block, none on obvious code. Change history
+      in comments ("added for T3", "updated:", "changed from") → Major. A changed block
+      whose existing comment is now wrong, or got an appended second comment instead of an
+      edit → Major. Comments that restate the code or run over 3 lines → Minor.
 
 ## 5. Hygiene
 

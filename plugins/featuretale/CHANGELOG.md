@@ -5,6 +5,32 @@ MAJOR for breaking changes to the tracker format, file layout or skill names; MI
 skills or stages; PATCH for prompt and script fixes. Teams can pin a version and upgrade on
 purpose.
 
+## [0.4.1] - 2026-12-11
+
+Readable code: names that say their responsibility, comments that explain purpose and need.
+
+### Added
+
+- **Naming rules** (conventions §13): functions name their job (verb + object), variables
+  and object keys name the domain thing (*first name*, *last name*, never *name1*,
+  *data*, *obj*, *temp*), positive booleans read as questions, plural collections, units in the
+  name, constants named by meaning, names that don't hide side effects, one name per
+  concept across the code and the LLD's models, and test names that describe behaviour.
+  The rules are about the words in a name; casing follows each language and the repo
+  (camelCase, snake_case, PascalCase), and JSON keys and columns keep the existing schema's
+  style. `/flow-setup` records the repo's naming and doc-comment conventions.
+  Only what the task adds or touches is renamed; an existing public name is a design change.
+- **Comment rules** (conventions §13): a comment says what a function or block is for and
+  why it's needed, never restates the code, appears only where needed, and is 1–3 lines at
+  most. No change history in comments (git and the tracker hold it). Existing comments are
+  read and rewritten in place when the change makes them wrong, never appended to.
+  Plain language, no filler; `TODO` only with an owner and a tracked reason.
+- `/feature-build` applies them while writing and checks the task's diff for them in the
+  refactor step; `/small-change` and `/fix-bug` follow the same rules; the LLD names model
+  fields and keys by the same rules.
+- Review: vague names in new public code, change history in comments, and stale or
+  appended comments are Major; restating or over-long comments are Minor.
+
 ## [0.4.0] - 2026-12-11
 
 Load testing as an optional stage that reports how the system behaves under load.

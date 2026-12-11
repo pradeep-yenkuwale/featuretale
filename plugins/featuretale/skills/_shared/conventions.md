@@ -376,6 +376,80 @@ and a lookup table or polymorphism instead of long `if`/`switch` chains. Each ne
 function does one thing and is reused wherever the same logic appears. Without a tool, keep
 functions small anyway, but report the gate as NOT-EVALUATED (§11); never estimate a score.
 
+**Names say what a thing is responsible for.** The code should read without comments.
+The rules are about the *words* in a name; the *casing* comes from the language and the
+repo (recorded under "Conventions found in the code" in `_project.md`). The examples
+below are written as plain words; write them in the repo's style:
+
+| Words | camelCase (JS/TS, Java, Kotlin, Dart, Swift) | snake_case (Python, Ruby, Rust, PHP vars, SQL) | PascalCase (C# methods, Go exported) |
+| --- | --- | --- | --- |
+| first name | `firstName` | `first_name` | `FirstName` |
+| get first name | `getFirstName` | `get_first_name` | `GetFirstName` |
+| deactivate user | `deactivateUser` | `deactivate_user` | `DeactivateUser` |
+| is active | `isActive` | `is_active` (Ruby: `active?`) | `IsActive` |
+
+Each language's own rules still apply on top: Python classes are `UserProfile` while its
+functions are `get_first_name`; unexported Go names are `firstName`, and Go getters drop
+"get" (`FirstName()`); C# private fields may
+be `_firstName`. Constants follow the language too (`MAX_LOGIN_ATTEMPTS`, `MaxLoginAttempts` in C#/Go,
+`kMaxLoginAttempts` where that's the style). Database columns, JSON keys, event names and
+file names keep whatever convention the existing schema, API or folder already uses.
+
+- Functions and methods: a verb and its object, naming the job (*deactivate user*,
+  *calculate refund amount*, *find active sessions by user*), not *handle*, *process*,
+  *do work*, *helper* or *util* on their own.
+- Variables, fields, parameters, object keys, columns: the domain thing they hold
+  (*first name*, *last name*, *refund amount*, *retry delay ms*), never *name1*/*name2*,
+  *data*, *obj*, *temp*, *val*, *res2*, *flag*. Booleans read as a question (*is active*,
+  *has payment method*, *can retry*); collections are plural (*active users*); units go
+  in the name when the type doesn't carry them (*timeout ms*, *size bytes*).
+- The same concept keeps the same name everywhere: reuse the names in the code and the
+  LLD's models (§2b) (don't call it *user id* in one place and *uid* or *owner id* in
+  another). Use the repo's common abbreviations (*id*, *url*, *dto*); invent no new ones.
+  Short loop indexes (`i`, `j`) are fine in a few-line loop.
+- Names don't lie: a *get…*, *find…* or *is…* function has no side effects; a function
+  that writes, sends or deletes says so (*save draft*, *send invite*). If a function does
+  two jobs, split it rather than naming it *validate and save*.
+- Positive booleans (*is enabled*, not *is not disabled*); no type in the name (*users*,
+  not *user list* or *arr users*), unless the language's own style asks for it.
+- Constants name their meaning, not their value: *max login attempts*, not *five* or
+  *limit 5*.
+- Test names describe the behaviour they prove (`returns 404 when the user does not
+  exist`), keeping the `AC-n:` / `BUG-<id>:` label (§10).
+- Rename only what the task adds or touches. Renaming an existing public name (API field,
+  exported function, column) is a design change: ask first (see "Design changes" below).
+
+**Comments explain purpose and need, not history.**
+
+- **What and why, not how.** A comment says what a function or block is for and why it is
+  needed: the business rule, constraint, edge case or non-obvious decision behind it. It
+  never restates the code (`// set status to active`, `// loop over users`).
+- **Only where needed, short.** At most one comment per function or block, 1 line normally
+  and **3 lines at most**. Public functions and non-obvious blocks get one; obvious code
+  (a key in an object, an assignment, a simple getter, a guard clause) gets none: a clear
+  name does that job. If a block needs more than 3 lines to explain, split it into
+  well-named functions instead. Doc-comment formats (JSDoc, docstrings, KDoc, XML docs)
+  follow the repo; their description stays within 3 lines, and `@param`/`@returns` tags
+  are added only where the repo's convention uses them.
+- **No change history.** No "added for T3", "updated by", "changed from X to Y", "fix for
+  BUG-12", "new:", dates or ticket references as history. That belongs in git, the
+  commit message and the tracker. A ticket id is fine only when it explains why the code
+  exists (e.g. a documented workaround for an external bug).
+- **Existing comments are edited, not appended to.** Before changing a block, read its
+  comment. If the change makes it inaccurate, rewrite it to describe what the block does
+  now, within the same limit; never add a second comment or an "Update:" line below it.
+  If it is still accurate, leave it as is. Delete comments the change made wrong or
+  obsolete, and never leave commented-out code.
+- **Worth a comment:** a workaround (with the reason and, if there is one, the link), a
+  business rule that isn't visible in the code, a deliberate choice that looks wrong
+  (ordering, an empty catch, a retry count), units or formats an API expects, and
+  concurrency or security assumptions.
+- **Plain and in the repo's language and style.** No filler ("This function is used
+  to…"), no AI-sounding narration, no emojis, and the repo's comment syntax and tone.
+- **`TODO` only with an owner and a tracked reason** (`TODO(T7): …` or a ticket), never
+  as a note to self; the review flags any other.
+- Generated code, vendored and third-party files are left alone.
+
 **Design patterns: only when the problem has the shape.** Follow the patterns the repo
 already uses (recorded in `_project.md`). Introduce a new one (adapter for an external
 integration, strategy for interchangeable rules, factory, repository...) only when the LLD

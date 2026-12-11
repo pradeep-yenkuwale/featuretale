@@ -1,6 +1,6 @@
 ---
 # featuretale project profile. Scripts read the keys in this front matter; keep one key per line.
-featuretale_version: 0.4.0
+featuretale_version: 0.4.1
 updated: {{date}}
 base_branch: main
 git_host: {{github|gitlab}}
@@ -143,6 +143,8 @@ gate_changed_line_coverage: 90
 
 - {{e.g. DTO validation with class-validator; repositories in common/services}}
 - {{e.g. one module per bounded context; events over Kafka}}
+- Naming: {{e.g. TypeScript: camelCase functions and variables, PascalCase types, UPPER_SNAKE constants, kebab-case files; Python: snake_case; JSON keys camelCase; DB columns snake_case}}
+- Comments: {{e.g. JSDoc on exported functions, description only, no @param tags / Google-style docstrings}}
 
 ## Coverage gates
 

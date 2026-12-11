@@ -88,7 +88,9 @@ table/collection, event/topic, shared component and config the feature touches:
      between modules (methods with inputs, outputs and errors; who implements, who calls).
      Interfaces follow the one-way dependency rule (conventions §13): a shared interface
      lives in the shared module, and a feature module depends on the interface, not on
-     another feature's implementation.
+     another feature's implementation. Field, key, method and column names follow the
+     naming rules (conventions §13 "Names"): each says its responsibility and matches the
+     names the code already uses for the same concept, so the build copies them as is.
    - **Data model designed for scale** (§4): start from how the data is used, not from the
      fields. List the main queries and writes with their expected frequency, then give
      every query an index (or say why it doesn't need one). State volume and growth (from

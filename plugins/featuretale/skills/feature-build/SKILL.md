@@ -85,6 +85,9 @@ For each selected task, re-read **only** that task in `plan.md` and the LLD sect
    codebase for constants, helpers and services that already do part of the job, and use
    them; anything the LLD planned as new shared code goes where it said. Then implement
    the minimum change that follows the LLD, with imports only in the allowed direction.
+   Name every function, variable and object key after its responsibility, and comment
+   only purpose and need, within 1–3 lines (§13 "Names" and "Comments"). Before touching a
+   commented block, read its comment and update it in place if the change makes it wrong.
    Run the task's verify command. A new shared module, pattern or cross-module move the
    LLD didn't plan: stop and ask (§13 "Design changes").
 6. **Regression:** rerun the baseline tests. Any test that passed before and fails now is a
@@ -99,6 +102,11 @@ For each selected task, re-read **only** that task in `plan.md` and the LLD sect
      logged as suggestions, not rewritten;
    - `${CLAUDE_PLUGIN_ROOT}/scripts/code-check.sh deps --worktree`: a FAIL means this task
      created a cycle; fix it the §13 way before committing;
+   - read the task's own diff (`git diff`) for names and comments (§13): rename vague
+     names the task added (*data*, *obj*, *name1*, *temp*) in the repo's casing; delete comments that restate
+     the code or record history ("added for T3", "updated:"); cut comments over 3 lines;
+     make sure every existing comment on a changed block still describes it, rewritten in
+     place rather than appended to;
    - rerun verify + baseline.
 8. **Lint:** run `cmd_lint` if defined.
 9. **Commit:** the task's status goes in the same commit as its code. A commit cannot

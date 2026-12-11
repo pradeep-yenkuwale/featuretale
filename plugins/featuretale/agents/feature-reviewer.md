@@ -49,7 +49,10 @@ Judge it only against the spec docs and the checklist you are given.
 8. Code level (conventions §13): treat the caller's `code-check.sh` results as facts. In the
    diff, look for reimplemented helpers or services (search the repo for the existing one
    and cite it), magic strings and numbers, logic duplicated within the branch, imports
-   from shared code into feature code, and abstractions the LLD didn't ask for.
+   from shared code into feature code, and abstractions the LLD didn't ask for. Check names
+   and comments in the added and changed lines (checklist §4a): vague names, change
+   history in comments, comments that restate the code or exceed 3 lines, and existing
+   comments left wrong or appended to instead of edited.
 9. Give every checklist item a result: **PASS**, **FAIL** or **NOT-EVALUATED**. When the
    reference doc defines nothing to compare against (no metrics in the HLD, no migrations,
    no ACs), the item is NOT-EVALUATED with that reason, never PASS. Copy the caller's
