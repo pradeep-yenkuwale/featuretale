@@ -38,7 +38,8 @@ allowed-tools:
 
 ## 3. Work the bug, in order
 
-1. **Reproduce:** find the code path (Grep, logs, `git log -S`/`git log -- <file>` around
+1. **Reproduce:** use `architectures/_service.md` (conventions §15) to see the dependencies
+   and stores on the failing path, then find the code path (Grep, logs, `git log -S`/`git log -- <file>` around
    when it started). Reproduce locally or in a test. If you can't reproduce it, record what
    you tried and ask. **Don't fix what you can't reproduce.**
 2. **Failing test first:** write a test named `BUG-<id>: <short behaviour>` that fails
@@ -67,7 +68,9 @@ in `bugfix.md`, and ask (a design change may need `/feature-brd` or `/feature-ch
 Fill `architectures/_templates/bugfix.md` or `${CLAUDE_SKILL_DIR}/template.md` with: symptom, repro
 steps, failing test (before/after output), root cause, fix, regression results, similar
 spots found, AI suggestions (3–5: hardening, monitoring, tests to add; accept / reject / later).
-Set `status: fixed` and commit `docs(<id>): bugfix record`.
+Set `status: fixed` and commit `docs(<id>): bugfix record`. If the fix changed an exposed
+API or event, a dependency (e.g. added a timeout or a retry) or a store, update the row in
+`architectures/_service.md` in the same commit (conventions §15).
 
 ## 5. Review
 

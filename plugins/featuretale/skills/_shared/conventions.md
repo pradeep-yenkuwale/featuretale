@@ -13,6 +13,7 @@ the same command prefixed with `sh `.
 | Path (product repo) | Written by | Lives on |
 | --- | --- | --- |
 | `architectures/_project.md` | `/flow-setup` | base branch |
+| `architectures/_service.md` | `/flow-setup`; updated by build, small-change and fix-bug in their branch (§15) | base branch, changed through each feature's PR/MR |
 | `architectures/_templates/<name>.md` | the team (optional) | base branch |
 | `architectures/_ideas/<slug>/idea.md` | `/feature-idea` (optional) | current branch; `/feature-brd` moves it to `<slug>/idea.md` |
 | `architectures/<slug>/brd.md, hld.md, lld.md, plan.md, review.md` | stage skills | `feature/<slug>` until merge |
@@ -24,7 +25,7 @@ the same command prefixed with `sh `.
 **Template override.** Before filling a skill's `template.md`, check for
 `architectures/_templates/<file>` in the product repo (for example `_templates/brd.md`,
 `_templates/hld.md`, `_templates/lld.md`, `_templates/plan.md`, `_templates/review.md`,
-`_templates/mini-spec.md`, `_templates/bugfix.md`, `_templates/idea.md`, `_templates/loadtest.md`). If it exists, use it instead of the
+`_templates/mini-spec.md`, `_templates/bugfix.md`, `_templates/idea.md`, `_templates/loadtest.md`, `_templates/_service.md`). If it exists, use it instead of the
 plugin template. Keep the featuretale-required sections (Assumptions, Open questions,
 AI suggestions) even if the team template leaves them out.
 
@@ -75,6 +76,8 @@ AI suggestions) even if the team template leaves them out.
    commands, version drift, missing keys) and suggest `/flow-setup --refresh`. Warnings
    don't block the stage, but a missing key means the gate that needs it reports
    NOT-EVALUATED (§11).
+   Then read `architectures/_service.md` if it exists (§15). Missing → say once that
+   `/flow-setup --refresh` creates it, and continue by reading the code.
 2. **Previous stage.** A stage starts only when the stage before it is `approved`
    (execution needs plan `approved`; review needs execution `done`; the optional load test
    needs execution `done`). Check with
@@ -378,7 +381,8 @@ functions small anyway, but report the gate as NOT-EVALUATED (§11); never estim
 
 **Names say what a thing is responsible for.** The code should read without comments.
 The rules are about the *words* in a name; the *casing* comes from the language and the
-repo (recorded under "Conventions found in the code" in `_project.md`). The examples
+repo (recorded under "Conventions found in the code" in `_project.md`; if it isn't
+recorded there, follow the casing of the surrounding code and the files next to it). The examples
 below are written as plain words; write them in the repo's style:
 
 | Words | camelCase (JS/TS, Java, Kotlin, Dart, Swift) | snake_case (Python, Ruby, Rust, PHP vars, SQL) | PascalCase (C# methods, Go exported) |
@@ -481,3 +485,30 @@ system behaves under load before it judges it:
   announced and started on a yes.
 - **Changes after sign-off.** A task that changes code after the load test is `approved`
   marks it `stale`. Re-run it, or re-confirm with a logged reason.
+
+## 15. Service context: `_service.md`
+
+`architectures/_service.md` is the map of this service: what it is responsible for (and
+what it isn't), the APIs, events and jobs it exposes and who consumes them, what it depends
+on (internal or external, sync or async, timeout), the data it owns, and its runtime. Every
+row cites its evidence (`file:line`).
+
+- **Read it first, verify before relying.** Skills read it at the start to know where to
+  look. Before a decision depends on a row (a consumer, a timeout, an owner), open its
+  evidence. If the code differs, **the code wins**: say so, and fix the row in the same
+  change. It is a map, not a substitute for reading the code the task touches.
+- **Kept current in the branch, not after merge.** Whoever adds, changes or removes an
+  exposed API or event, a dependency, or a store updates `_service.md` in the same branch,
+  so it is reviewed in the same PR/MR and lands with the code:
+  `/feature-build` in its finish step, `/small-change` and `/fix-bug` in their last task.
+  Commit `docs(<slug>): update service context`, and set `updated:` to today.
+- **Review checks it.** A connection, API, event or store in the diff that `_service.md`
+  doesn't list is a Major finding ("service context not updated").
+- **Facts only.** Evidence on every row; what the code can't show (consumers in other repos,
+  responsibilities) comes from a person or goes under *Open questions*. Never secrets or
+  config values, only names. One row per item, sorted by name, under ~150 lines.
+- **Drift.** `profile-check.sh` warns when it is missing, when an evidence path no longer
+  exists, or when evidence files changed after `updated:`. Suggest `/flow-setup --refresh`;
+  don't block.
+- **Other repos.** It describes this repo only. Consumers or dependencies that live in other
+  repos and can't be seen from here stay under *Open questions* until a person confirms them.

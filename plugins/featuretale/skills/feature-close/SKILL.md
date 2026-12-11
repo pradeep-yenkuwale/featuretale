@@ -54,8 +54,11 @@ allowed-tools:
 2. **Flags to remove:** list every feature flag from `lld.md` §config with its current
    default and a removal condition. Add them to the release notes under
    "Cleanup follow-ups" and offer them as ticket titles.
-3. **Project profile:** if the HLD added a service, data store, command or module, propose
-   the `_project.md` edits (show the diff) and apply on yes, updating `updated:`.
+3. **Project profile and service context:** if the HLD added a service, data store, command
+   or module, propose the `_project.md` edits (show the diff) and apply on yes, updating
+   `updated:`. Check that the merged `architectures/_service.md` lists what the feature
+   added (it should already, from the build step, conventions §15); if a row is missing,
+   propose it with its evidence and apply on yes.
 4. `tracker.sh close <slug> --by "<name>"` → `current_stage: done`, then
    `tracker.sh validate <slug>`.
 5. Commit on the base branch only if the user agrees (`docs(<slug>): close feature`).

@@ -187,9 +187,15 @@ When every task is `done`:
    PASS / FAIL / NOT-EVALUATED (conventions §11). A coverage or AC FAIL means work is left:
    add the missing tests before handing over to review. A red-check FAIL can't be fixed
    after the fact: say which tasks have no red evidence; the review reports it.
-2. If green: `tracker.sh set <slug> execution done` (moves to `current_stage: review`),
+2. **Service context** (conventions §15): compare what the feature built with
+   `architectures/_service.md`: new or changed exposed APIs and events (with known
+   consumers), dependencies (internal/external, sync/async, timeout), and stores, using the
+   HLD §3a and §6, the LLD and the diff. Add, change or remove the rows, each with its
+   evidence, set `updated:` to today, show the diff, and commit
+   `docs(<slug>): update service context`. Nothing changed → say so and skip.
+3. If green: `tracker.sh set <slug> execution done` (moves to `current_stage: review`),
    `tracker.sh validate <slug>`, commit any tracker change as `chore(<slug>): execution done`.
-3. Next: **`/feature-review <slug>`**. If the HLD (§7) or BRD sets performance targets
+4. Next: **`/feature-review <slug>`**. If the HLD (§7) or BRD sets performance targets
    (latency, throughput, users) or the feature is on a hot path, first offer the optional
    **`/feature-loadtest <slug>`** to see how the system behaves under load. If it is
    `changes_requested` (the fix tasks came from a load test), say that the next step is

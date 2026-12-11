@@ -65,7 +65,9 @@ endpoints return `{ code, message }` errors; use the same?").
 Build the impact map before writing the rest. For every existing module, API, DB
 table/collection, event/topic, shared component and config the feature touches:
 
-1. Find its callers and consumers with Grep / `git grep` (and LSP references if available).
+1. Find its callers and consumers: the *Consumers* column of `architectures/_service.md`
+   (conventions §15) for exposed APIs and events, including ones in other repos the code
+   can't show, then Grep / `git grep` (and LSP references if available) inside this repo.
 2. Find the existing tests that cover it.
 3. Rate the risk **high / medium / low** (high = many callers, public API, data migration,
    no tests).

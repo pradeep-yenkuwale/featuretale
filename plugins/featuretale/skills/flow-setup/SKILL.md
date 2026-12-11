@@ -1,6 +1,6 @@
 ---
 name: flow-setup
-description: "Set up featuretale in a repository: detect the stack, build/test/lint/coverage commands, base branch and git host, and write architectures/_project.md, the profile every featuretale skill reads. Use when the user asks to set up, install, configure or initialise featuretale or the delivery flow in this repo, or when a featuretale skill reports that the profile is missing or out of date. Re-run with --refresh after big build or CI changes."
+description: "Set up featuretale in a repository: detect the stack, build/test/lint/coverage commands, base branch and git host, and write architectures/_project.md (the profile every featuretale skill reads) and architectures/_service.md (what the service is for, its APIs, dependencies and data). Use when the user asks to set up, install, configure or initialise featuretale or the delivery flow in this repo, or when a featuretale skill reports that the profile is missing or out of date. Re-run with --refresh after big build or CI changes."
 argument-hint: "[--refresh]"
 allowed-tools:
   - Read
@@ -24,7 +24,9 @@ allowed-tools:
 
 # /flow-setup: write the project profile
 
-You are setting up featuretale in this repository. Output: `architectures/_project.md`.
+You are setting up featuretale in this repository. Output: `architectures/_project.md`
+(settings the skills and scripts read) and `architectures/_service.md` (the service
+context: a map of what this service does, exposes, depends on and owns; conventions §15).
 
 **Started automatically?** If the user did not type this command, first follow conventions §12 (repo check, `auto_invoke` mode, confirmation) and treat their request as the first answers.
 
@@ -37,7 +39,8 @@ You are setting up featuretale in this repository. Output: `architectures/_proje
    values only) or **stop**. With `$ARGUMENTS` = `--refresh`, go straight to refresh.
    A refresh keeps the user's earlier answers, adds keys the current template has and the
    profile lacks (e.g. `coverage_detail`, `ac_test_level`), and sets
-   `featuretale_version` to the installed version.
+   `featuretale_version` to the installed version. It also creates `_service.md` if it is
+   missing, or re-checks it against the code if it exists (§4a).
 
 ## 2. Detect (read before asking)
 
@@ -150,6 +153,30 @@ or no circular-dependency tool where one is needed, ask with options, recommende
 
 Record the answer in the profile's *Assumptions and open questions* if it is "leave it".
 
+## 3a. Service context (`_service.md`)
+
+Build it from the code; every row cites `file:line`. In a monorepo, one section per
+service (or `_service.<name>.md` per service if the user prefers).
+
+1. **Exposes:** route and controller definitions, gRPC services, GraphQL schemas, published
+   events and topics, webhooks sent, scheduled jobs, CLI commands.
+2. **Depends on:** HTTP/gRPC clients and the config keys holding their base URLs, SDKs of
+   external providers (payments, email, push, storage, auth), consumed queues and topics,
+   other services' databases or caches it reads. Note timeout and retry settings, or
+   "not set".
+3. **Owns data:** migrations, schemas, ORM models, cache key prefixes, buckets, with
+   retention, TTL, soft delete and tenancy where the code shows them.
+4. **Runtime:** entry points (server, consumers, jobs), env var **names** (never values),
+   deployment files.
+5. **Ask what the code can't show** (one round, suggested answers pre-filled): what the
+   service is responsible for and what it is not (which neighbour owns that); known
+   consumers of each exposed API or event; anything found but unclassified (internal or
+   external?). Skipped answers go under *Open questions*, never guessed.
+
+**Refresh:** keep the user's earlier answers (responsibilities, consumers), re-detect the
+rest, show the diff (rows added, removed, changed evidence) and ask before writing. Rows
+whose evidence no longer exists are removed only after a yes.
+
 ## 4. Produce
 
 1. Start from `architectures/_templates/_project.md` if it exists, else
@@ -161,7 +188,12 @@ Record the answer in the profile's *Assumptions and open questions* if it is "le
    installed version (`version` in `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`).
 3. Write `architectures/_project.md`, then run `${CLAUDE_PLUGIN_ROOT}/scripts/profile-check.sh`
    and fix anything it warns about (e.g. leftover `{{...}}`).
-4. Write only inside this repo. Don't create or edit files in the plugin's folder or any
+4. Write `architectures/_service.md` from `architectures/_templates/_service.md` if it
+   exists, else `${CLAUDE_SKILL_DIR}/service-template.md`: facts with evidence only, one
+   row per item sorted by name (fewer merge conflicts), under ~150 lines (group minor
+   items). Set `updated:` to today and `featuretale_version` to the installed version.
+   Run `profile-check.sh` again: it checks the evidence paths exist.
+5. Write only inside this repo. Don't create or edit files in the plugin's folder or any
    other repository. Feedback about featuretale itself goes in your summary to the user.
 
 ## 5. Optional team setup (ask once, each defaults to "no")
@@ -176,7 +208,8 @@ Record the answer in the profile's *Assumptions and open questions* if it is "le
 ## 6. Hand off
 
 1. Show a 5-line summary: stack, test command, base branch, host (PR or MR), gates.
-2. Ask whether to commit: `chore(featuretale): add project profile`. `_project.md` belongs on
+2. Ask whether to commit: `chore(featuretale): add project profile and service context`.
+   `_project.md` and `_service.md` belong on
    the base branch; if the current branch is not the base branch, say so and let the user
    choose. Never push.
 3. Next step: `/feature-brd <feature name>` to start a feature, `/small-change` for a

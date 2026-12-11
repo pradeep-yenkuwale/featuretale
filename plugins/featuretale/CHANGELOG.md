@@ -5,6 +5,30 @@ MAJOR for breaking changes to the tracker format, file layout or skill names; MI
 skills or stages; PATCH for prompt and script fixes. Teams can pin a version and upgrade on
 purpose.
 
+## [0.4.2] - 2026-12-11
+
+Service context: a map of each service that skills read first and features keep current.
+
+### Added
+
+- **Service context, `architectures/_service.md`:** a map of the service for people and
+  agents, created by `/flow-setup` from the code with evidence on every row. It records
+  what the service is responsible for and what it isn't, the APIs, events and jobs it
+  exposes and their known consumers, its dependencies (internal or external, sync or
+  async, timeout), the data it owns, and its runtime. What the code can't show comes
+  from the user or goes under Open questions.
+- Kept current in the branch, not after merge: `/feature-build` (finish step),
+  `/small-change` and `/fix-bug` update it in the same PR/MR as the code. The review flags
+  connections, APIs, events or stores in the diff that it doesn't list (Major).
+  `/feature-close` only double-checks.
+- Skills read it first and verify a row's evidence before relying on it (the code wins).
+  The HLD starts its service interaction map from it; the LLD and small-change take known
+  consumers from it for impact maps; fix-bug and the load test use its dependencies.
+- `profile-check.sh` warns when `_service.md` is missing, when an evidence path no longer
+  exists, or when evidence files changed after its `updated:` date.
+- The CLAUDE.md note points normal sessions at `_service.md`.
+- Naming: if the profile doesn't record the repo's casing, follow the surrounding code.
+
 ## [0.4.1] - 2026-12-11
 
 Readable code: names that say their responsibility, comments that explain purpose and need.

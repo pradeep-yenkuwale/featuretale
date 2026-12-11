@@ -53,6 +53,9 @@ Judge it only against the spec docs and the checklist you are given.
    and comments in the added and changed lines (checklist §4a): vague names, change
    history in comments, comments that restate the code or exceed 3 lines, and existing
    comments left wrong or appended to instead of edited.
+   Service context (conventions §15): read `architectures/_service.md` from the branch.
+   A connection, exposed API or event, or store in the diff that it doesn't list is a
+   Major finding ("service context not updated").
 9. Give every checklist item a result: **PASS**, **FAIL** or **NOT-EVALUATED**. When the
    reference doc defines nothing to compare against (no metrics in the HLD, no migrations,
    no ACs), the item is NOT-EVALUATED with that reason, never PASS. Copy the caller's

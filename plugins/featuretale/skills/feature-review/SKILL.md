@@ -86,9 +86,14 @@ On `git log <base>..HEAD` and `git diff <base>...HEAD`:
    logic, or a magic string/number where a constant exists → **Major**, citing the
    existing `file:line`; an import in the wrong direction → **Major**; an unnecessary
    abstraction → Minor.
-8. **Migrations:** each has a down/rollback path. No migrations in the diff → NOT-EVALUATED
+8. **Service context** (conventions §15): list the exposed APIs and events, dependencies
+   and stores the diff adds, changes or removes, and compare with the branch's
+   `architectures/_service.md`. Any not reflected there → **Major** ("service context not
+   updated: <item>"). No such changes → NOT-EVALUATED ("no connection or data changes"),
+   shown as n/a. No `_service.md` → NOT-EVALUATED ("no service context; /flow-setup --refresh").
+9. **Migrations:** each has a down/rollback path. No migrations in the diff → NOT-EVALUATED
    ("no migrations"), shown as n/a.
-9. **Behaviour under load** (feature only): read the `loadtest` status and `loadtest.md`.
+10. **Behaviour under load** (feature only): read the `loadtest` status and `loadtest.md`.
    - `approved` → copy its behaviour summary (capacity within targets, knee, saturation,
      recovery) and its targets result into review.md. Findings the person accepted are
      listed as accepted, with who accepted them.

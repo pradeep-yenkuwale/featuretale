@@ -52,7 +52,8 @@ other endpoints use, the error format, the response envelope, existing events):
 - ★ **Validation and idempotency:** which inputs are rejected? What happens when the
   request changes nothing (e.g. the value is already set): 200, 204 or 409?
 - ★ **Side effects:** must anything else happen: revoke sessions or tokens, invalidate
-  caches, publish an event, notify someone? Who consumes it?
+  caches, publish an event, notify someone? Who consumes it? (Check the consumers listed
+  in `architectures/_service.md` first.)
 - **Audit and observability:** record who changed what and when? Logs or metrics?
 - **Compatibility:** existing readers of the data and existing API clients: does anything
   they rely on change?
@@ -63,8 +64,9 @@ recommend `/feature-brd`.
 
 ## 3. Mini-spec
 
-1. Read the code that will change; build a short **impact map** (callers, existing tests,
-   risk), as in `/feature-lld` §3.
+1. Read `architectures/_service.md` (conventions §15) and the code that will change; build
+   a short **impact map** (callers and known consumers, existing tests, risk), as in
+   `/feature-lld` §3.
 2. Fill `architectures/_templates/mini-spec.md` or `${CLAUDE_SKILL_DIR}/template.md`: problem,
    AC, scope out, **contract**, **concerns**, impact map, tasks (tests first, each with a
    verify command), assumptions, AI suggestions (3–5; accept / reject / later).
@@ -91,7 +93,10 @@ Stop rules: tests fail twice, or the change outgrows the mini-spec → mark the 
 blocked with a reason and ask. When all tasks are done, run the full suite, `cmd_coverage`,
 `${CLAUDE_PLUGIN_ROOT}/scripts/changed-coverage.sh` and
 `${CLAUDE_PLUGIN_ROOT}/scripts/ac-coverage.sh architectures/small-changes/<slug>/mini-spec.md`,
-report each as PASS / FAIL / NOT-EVALUATED, and set `status: built`. AC tests use the
+report each as PASS / FAIL / NOT-EVALUATED, and set `status: built`. If the change added,
+changed or removed an exposed API or event, a dependency or a store, update
+`architectures/_service.md` in this branch (conventions §15) and commit
+`docs(<slug>): update service context`. AC tests use the
 `ac_test_level` from `_project.md`.
 
 ## 5. Review

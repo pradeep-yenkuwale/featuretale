@@ -45,7 +45,10 @@ allowed-tools:
 6. Read `brd.md` in full. Scan the current architecture: README, service/module folders
    from `_project.md`, other `architectures/*/hld.md`, infra files (docker-compose, k8s,
    terraform, CI), and existing integrations relevant to the BRD.
-7. **Map the connections** the feature will touch, from the code, before the interview:
+7. **Map the connections** the feature will touch, before the interview. Start from
+   `architectures/_service.md` (conventions §15): its *Depends on*, *Exposes* and *Owns
+   data* rows are the current connections; open the evidence of each row the feature
+   touches to confirm it, then search the code for what the file doesn't list:
    - outbound calls: HTTP/gRPC clients and their base URLs in config, SDKs of external
      providers (payments, email, push, storage, auth);
    - messaging: queue/topic producers and consumers, event names, webhooks in and out;

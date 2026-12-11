@@ -77,7 +77,7 @@ rules: conventions §12.
 
 | Step | Skill | Writes |
 | --- | --- | --- |
-| 0 Repo setup | `/flow-setup` | `architectures/_project.md` |
+| 0 Repo setup | `/flow-setup` | `architectures/_project.md`, `architectures/_service.md` |
 | Optional, before stage 1 | `/feature-idea [idea]` | `architectures/_ideas/<slug>/idea.md` |
 | 1 Business requirements | `/feature-brd [name]` | `brd.md`, `tracker.md`, branch `feature/<slug>` (moves `idea.md` in) |
 | 2 High-level design | `/feature-hld [slug]` | `hld.md` |
@@ -105,6 +105,10 @@ Typing `/feature-` lists the whole flow in order.
   external, sync or async, timeout, failure handling) and who owns which data; the LLD
   adds domain models, module interfaces, a schema designed from its access patterns, and
   an internal call graph. The review checks the code against them.
+- **Service context.** `_service.md` maps the service (responsibilities, exposed APIs and
+  events with their consumers, dependencies, owned data) with `file:line` evidence. Skills
+  start from it and check the code before relying on it; each feature, small change or bug
+  fix updates it in its own PR/MR, and the review flags anything missing.
 - **Ask before writing.** Each stage interviews the right person (product owner, tech lead,
   developer) with a fixed question set (`questions.md`, ★ = required), then drafts. Anything
   not answered goes to Assumptions / Open questions, never into the doc as fact.
@@ -137,6 +141,7 @@ your-app/
 ├── CLAUDE.md                      # optional: short note pointing to architectures/
 └── architectures/
     ├── _project.md                # /flow-setup: commands, base branch, host, coverage gates
+    ├── _service.md                # /flow-setup: what the service does, APIs, dependencies, data
     ├── _templates/                # optional team overrides: brd.md, hld.md, lld.md, plan.md, ...
     ├── _ideas/<slug>/idea.md      # /feature-idea: shaped ideas, kept even if dropped
     ├── <feature-slug>/            # lives on feature/<slug> until the PR/MR merges

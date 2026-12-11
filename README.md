@@ -131,7 +131,7 @@ Full names are `/featuretale:<skill>`; the short form works when no other plugin
 
 | When | Skill | Writes |
 | --- | --- | --- |
-| Once per repo | `/flow-setup` | `architectures/_project.md` |
+| Once per repo | `/flow-setup` | `architectures/_project.md`, `architectures/_service.md` |
 | Optional | `/feature-idea` | `_ideas/<slug>/idea.md` |
 | 1 | `/feature-brd` | `brd.md`, `tracker.md`, branch `feature/<slug>` |
 | 2 | `/feature-hld` | `hld.md` |
@@ -171,6 +171,7 @@ to choose per repo. Gates and approvals apply either way.
 your-app/
 └── architectures/
     ├── _project.md                  # commands, base branch, host, coverage gates
+    ├── _service.md                  # the service map: APIs, consumers, dependencies, data
     ├── _templates/                  # optional: your team's versions of the templates
     ├── _ideas/<slug>/idea.md
     ├── <feature-slug>/              # brd, hld, lld, plan, loadtest, review + tracker.md

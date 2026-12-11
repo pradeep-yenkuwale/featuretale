@@ -356,6 +356,11 @@ echo "profile-check.sh"
 PC() { sh "$S/profile-check.sh"; }
 ver=$(sed -n 's/.*"version"[ \t]*:[ \t]*"\([^"]*\)".*/\1/p' "$S/../.claude-plugin/plugin.json" | head -n 1)
 git add -A && git commit -qm wip
+# A service context whose evidence exists; route and event names are not paths.
+svc() { # svc <updated> <evidence>
+  printf -- '---\nupdated: %s\nservice: app\n---\n\n| Interface | Kind | Consumers (known) | Evidence |\n| --- | --- | --- | --- |\n| `PATCH /users/:id/status` | HTTP | admin | `%s` |\n| `user.deactivated` | event | unknown | `README.md:1` |\n\n- Configuration: `DATABASE_URL` (`config/app.env`)\n' "$1" "$2" > architectures/_service.md
+}
+svc 2999-01-01 "README.md:3"
 printf -- '---\nfeaturetale_version: %s\nupdated: 2999-01-01\ncoverage_detail: ""\nac_test_level: integration\n---\n' "$ver" > architectures/_project.md
 expect_rc 0 "current profile is OK" PC
 printf -- '---\nfeaturetale_version: 0.0.1\nupdated: 2999-01-01\ncoverage_detail: ""\nac_test_level: integration\n---\n' > architectures/_project.md
@@ -373,6 +378,14 @@ printf -- '---\nfeaturetale_version: %s\nupdated: 2999-01-01\ncoverage_detail: "
 PC | grep -q "auto_invoke 'always'" && ok "bad auto_invoke warned" || bad "bad auto_invoke warned"
 printf -- '---\nfeaturetale_version: %s\nupdated: 2999-01-01\ncoverage_detail: ""\nac_test_level: integration\nauto_invoke: suggest\n---\n' "$ver" > architectures/_project.md
 expect_rc 0 "valid auto_invoke is OK" PC
+svc 2999-01-01 "src/gone.ts:12"
+PC | grep -q "no longer exists: src/gone.ts" && ok "_service.md: missing evidence warned" || bad "_service.md: missing evidence warned"
+svc 2000-01-01 "README.md:3"
+PC | grep -q "_service.md updated 2000-01-01, but its evidence files changed" && ok "_service.md: changed evidence warned" || bad "_service.md: changed evidence warned"
+svc 2999-01-01 "README.md:3, package.json"
+expect_rc 0 "_service.md: several evidence paths, routes and event names ignored" PC
+rm architectures/_service.md
+PC | grep -q "no architectures/_service.md" && ok "_service.md: missing file warned" || bad "_service.md: missing file warned"
 rm architectures/_project.md
 expect_rc 2 "missing profile exits 2" PC
 

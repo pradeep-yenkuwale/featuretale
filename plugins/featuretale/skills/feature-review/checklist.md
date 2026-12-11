@@ -57,6 +57,9 @@ a Blocker.
       person, and no task changed code after the load test without a re-run or a recorded
       re-confirmation. Performance targets with no load test → NOT-EVALUATED, never PASS.
 
+- [ ] `architectures/_service.md` reflects every exposed API or event, dependency and store
+      the diff adds, changes or removes, with evidence (conventions §15). Missing → Major.
+
 ## 3. Correctness and robustness
 
 - [ ] Edge cases from the BRD and LLD (empty, error, offline, timeout, concurrent) are handled.

@@ -5,6 +5,10 @@ This repo uses the featuretale plugin. Feature design docs and status live in `a
 
 - `architectures/_project.md`: commands, base branch, git host and coverage gates. Use these
   commands; don't guess how to build or test.
+- `architectures/_service.md`: what this service is for, the APIs and events it exposes,
+  what it depends on and the data it owns, with evidence. Read it first to find your way
+  around; the code wins where they differ. Update it in the same change when you add or
+  remove an API, event, dependency or store.
 - `architectures/<slug>/`: `brd.md` → `hld.md` → `lld.md` → `plan.md` → `review.md`, with
   `tracker.md` recording the stage, task status and decisions. Each lives on its
   `feature/<slug>` branch until merge.

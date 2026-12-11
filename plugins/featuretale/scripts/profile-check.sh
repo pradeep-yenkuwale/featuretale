@@ -8,6 +8,8 @@
 #   - ac_test_level and auto_invoke have valid values
 #   - no {{template}} placeholders are left in the front matter
 #   - `updated:` is not older than the last commit touching a manifest, lockfile, CI or test config
+#   - architectures/_service.md exists, its Evidence paths exist, and it is not older than
+#     the last commit touching them
 #
 # Usage: profile-check.sh
 # Output: "OK" or one "WARN: ..." line per problem. Exit codes: 0 ok, 1 warnings, 2 no profile.
@@ -98,6 +100,45 @@ if printf '%s\n' "$updated" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'; then
   fi
 else
   warn "profile has no valid 'updated: YYYY-MM-DD' date"
+fi
+
+# 6. service context (_service.md): present, evidence paths exist, not older than its evidence
+SVC="$ROOT/architectures/_service.md"
+if [ ! -f "$SVC" ]; then
+  warn "no architectures/_service.md (service context: APIs, dependencies, data); run /flow-setup --refresh to create it"
+else
+  svc_updated=$(awk '{ sub(/\r$/, "") } NR == 1 { if ($0 != "---") exit; next } $0 == "---" { exit }
+    index($0, "updated:") == 1 { v = substr($0, 9); gsub(/[ \t"]/, "", v); print v; exit }' "$SVC")
+  # Paths in the last column of tables whose header ends with "Evidence" (":line" dropped).
+  ev=$(awk '
+    function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
+    { sub(/\r$/, "") }
+    !/^\|/ { inev = 0; next }
+    { n = split($0, c, "|"); last = trim(c[n - 1]) }
+    !inev && last == "Evidence" { inev = 1; next }
+    inev && last ~ /^-+$/ { next }
+    inev {
+      gsub(/`/, "", last); k = split(last, t, /[ ,;]+/)
+      for (i = 1; i <= k; i++) {
+        p = t[i]; sub(/:[0-9][0-9-]*$/, "", p); sub(/^\.\//, "", p)
+        if (p != "" && p !~ /[{}<>*]/ && p !~ /^(https?:|\/)/ && (p ~ /\// || p ~ /\.[A-Za-z0-9]+$/)) print p
+      }
+    }' "$SVC" | sort -u)
+  missing=""
+  for p in $ev; do [ -e "$ROOT/$p" ] || missing="$missing $p"; done
+  [ -z "$missing" ] || warn "_service.md cites evidence that no longer exists:$missing; update the rows or run /flow-setup --refresh"
+  if printf '%s\n' "$svc_updated" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'; then
+    present=""; for p in $ev; do [ -e "$ROOT/$p" ] && present="$present $p"; done
+    if [ -n "$present" ]; then
+      # shellcheck disable=SC2086
+      last=$(cd "$ROOT" && git log -1 --format='%cs %h %s' -- $present 2>/dev/null || true)
+      if [ -n "$last" ] && [ "${last%% *}" \> "$svc_updated" ]; then
+        warn "_service.md updated $svc_updated, but its evidence files changed on ${last%% *} (${last#* }); check it or run /flow-setup --refresh"
+      fi
+    fi
+  else
+    warn "_service.md has no valid 'updated: YYYY-MM-DD' date"
+  fi
 fi
 
 [ "$warns" -eq 0 ] && { echo OK; exit 0; }

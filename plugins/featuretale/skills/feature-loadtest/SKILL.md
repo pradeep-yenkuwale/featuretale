@@ -38,7 +38,7 @@ A load test generates real traffic. These rules are never relaxed on your own in
    user to confirm that it is not production and that they own it, then pass `--allow-host`
    and log it: `tracker.sh log <slug> "loadtest target <host> confirmed by <name>"`.
 2. **Never load a third party.** Every external dependency in the HLD's service interaction
-   map (§3a) is stubbed, mocked, or pointed at its sandbox within its published rate limits.
+   map (§3a) and in `architectures/_service.md` (*Depends on*, external) is stubbed, mocked, or pointed at its sandbox within its published rate limits.
    List how each one is handled before the first run. If one can't be isolated, stop and ask.
 3. **Capped.** The scenario reads `FT_MAX_USERS` (`loadtest_max_users`, default 50) and
    never goes above it. Going higher needs the user's yes and a profile change.
