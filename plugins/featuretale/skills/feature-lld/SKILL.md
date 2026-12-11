@@ -75,10 +75,33 @@ table/collection, event/topic, shared component and config the feature touches:
 ## 4. Produce
 
 1. Template: `architectures/_templates/lld.md` if present, else `${CLAUDE_SKILL_DIR}/template.md`.
-2. Write `architectures/<slug>/lld.md`: file-level change list, API specs, schemas and
-   migrations (with rollback), state machine, sequence diagrams for the main flows (Mermaid),
-   error matrix, config/flags, impact map, test plan, and the **BRD AC → test case** table
-   (every `AC-n` gets at least one named test `AC-n: ...`, integration or e2e).
+2. Write `architectures/<slug>/lld.md`: file-level change list, reuse and dependencies,
+   **domain models and interfaces**, API specs, **data model designed for scale**
+   (migrations with rollback), state machine, sequence diagrams and the **internal call
+   graph** for the main flows (Mermaid), error matrix, config/flags, impact map, test plan,
+   and the **BRD AC → test case** table (every `AC-n` gets at least one named test
+   `AC-n: ...` at the `ac_test_level` from `_project.md`, labelled the way conventions §10
+   shows for this stack).
+   - **Domain models and interfaces** (§2b): the business objects the feature adds or
+     changes (fields, the rules that must always hold, which module owns each), the data
+     shapes that cross a boundary (request/response, events, DTOs), and the interfaces
+     between modules (methods with inputs, outputs and errors; who implements, who calls).
+     Interfaces follow the one-way dependency rule (conventions §13): a shared interface
+     lives in the shared module, and a feature module depends on the interface, not on
+     another feature's implementation.
+   - **Data model designed for scale** (§4): start from how the data is used, not from the
+     fields. List the main queries and writes with their expected frequency, then give
+     every query an index (or say why it doesn't need one). State volume and growth (from
+     the HLD), retention and archiving, and what changes at 10× (partitioning, sharding
+     key, read replica, cache, TTL). Make every schema change backward compatible: add
+     new columns or fields as optional, migrate the data, switch the code, and remove the
+     old ones in a later release; never rename or drop in the same release as the code
+     that stops using them. Include the audit fields and tenancy the repo's other tables
+     use, and prefer an extensible shape (a lookup table or enum the code owns) over values
+     hard-wired in many places.
+   - **Internal call graph** (§6a): for each main flow, which module, class or function
+     calls which, down to the data store and outbound connections, matching the HLD's
+     interaction map. Calls between modules go only in the allowed direction (§2a).
 3. Number sections (`§3.2`) so plan tasks can link to them.
 4. `tracker.sh set <slug> lld in_review`.
 

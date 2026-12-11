@@ -45,7 +45,16 @@ allowed-tools:
 6. Read `brd.md` in full. Scan the current architecture: README, service/module folders
    from `_project.md`, other `architectures/*/hld.md`, infra files (docker-compose, k8s,
    terraform, CI), and existing integrations relevant to the BRD.
-7. `tracker.sh set <slug> hld draft --owner "<tech lead>"`.
+7. **Map the connections** the feature will touch, from the code, before the interview:
+   - outbound calls: HTTP/gRPC clients and their base URLs in config, SDKs of external
+     providers (payments, email, push, storage, auth);
+   - messaging: queue/topic producers and consumers, event names, webhooks in and out;
+   - shared state: databases, caches and buckets used by more than one service;
+   - inbound: who calls the touched services today (routes, consumers, cron jobs).
+   Classify each connection: **internal** (our services) or **external** (third party),
+   **sync** (caller waits) or **async** (queue, event, job), protocol, and owner. This
+   becomes the *Service interaction map* (§3a of the template).
+8. `tracker.sh set <slug> hld draft --owner "<tech lead>"`.
 
 ## 2. Interview
 
@@ -59,9 +68,25 @@ than ask from zero.
 2. Write `architectures/<slug>/hld.md` with:
    - Context and component diagrams in Mermaid (` ```mermaid ` blocks). New components
      are clearly marked as new.
+   - **Service interaction map** (§3a): one row per connection the feature adds, changes or
+     relies on, with direction, internal/external, sync/async, protocol, purpose, expected
+     volume, timeout and retry, and what happens when it fails. Then a summary line
+     (services involved, external dependencies, new connections, longest synchronous
+     chain) and a Mermaid graph built from the table. Flag, and raise with the tech lead,
+     these shapes: a synchronous chain deeper than 3 hops on a user request; a new
+     external dependency on the request path; one request fanning out to many services;
+     two services sharing a database or table; services calling each other in a cycle; a
+     call with no timeout or no defined failure behaviour.
    - Data flow for each main BRD story.
    - Technology choices as short ADRs: decision, alternatives considered, why.
-   - NFR table with numbers from the interview. No number given → Assumptions.
+   - NFR table with numbers from the interview. No number given → Assumptions. Check the
+     interaction map against them: a p95 target has to fit the sum of the synchronous
+     hops, and a throughput target has to fit every dependency's limits (rate limits,
+     quotas, connection pools).
+   - **Data design at the system level** (§6): which service owns which data, and for
+     each store the main access patterns, expected volume and growth, retention, and how
+     it scales (indexes, partitioning, read replicas, caching). The table-level detail is
+     the LLD's job.
    - A traceability table: every BRD `US-n`/`AC-n` maps to at least one HLD component.
      Any story without a component is a gap: raise it as an Open question.
 3. `tracker.sh set <slug> hld in_review`.
@@ -69,7 +94,8 @@ than ask from zero.
 ## 4. AI suggestions
 
 3–7 suggestions (conventions §6). For an HLD, look for: simpler designs, existing
-services or libraries to reuse, failure modes, scaling limits, cost, and a short STRIDE
+services or libraries to reuse, fewer or async connections where the map shows a long
+synchronous chain, failure modes, scaling limits, cost, and a short STRIDE
 pass (spoofing, tampering, repudiation, information disclosure, denial of service,
 elevation of privilege). Record accept / reject / later; fold accepted ones in.
 

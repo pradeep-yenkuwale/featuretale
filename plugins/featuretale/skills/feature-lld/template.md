@@ -47,6 +47,28 @@ Cycle risks and how they're avoided: {{none / extract X into common}}.
 **Design patterns:** {{none beyond the repo's existing ones / adapter for the provider
 API, because ...}}
 
+## 2b. Domain models and interfaces
+
+### Models
+
+| Model | Kind | Fields (type) | Rules that must always hold | Owner module |
+| --- | --- | --- | --- | --- |
+| {{Refund}} | {{entity}} | {{id, orderId, amount (Money), status (RefundStatus), createdAt}} | {{amount > 0 and ≤ order total; status moves only as in §5}} | {{refunds}} |
+| {{Money}} | {{value object}} | {{amount, currency}} | {{non-negative; currency ISO 4217}} | {{common}} |
+
+### Data crossing a boundary (requests, responses, events, DTOs)
+
+| Name | Direction | Fields | Versioning |
+| --- | --- | --- | --- |
+| {{CreateRefundRequest}} | {{in, HTTP}} | {{orderId, amount, reason}} | {{v1; new fields optional}} |
+| {{refund.created}} | {{out, event}} | {{refundId, orderId, amount, at}} | {{schema v1; consumers ignore unknown fields}} |
+
+### Interfaces between modules
+
+| Interface | Methods (in → out, errors) | Implemented by | Called by | Lives in |
+| --- | --- | --- | --- | --- |
+| {{PaymentGateway}} | {{refund(orderId, Money) → RefundResult; ProviderUnavailable}} | {{StripeGateway (payments)}} | {{RefundService (refunds)}} | {{common/payments}} |
+
 ## 3. API specs
 
 ### 3.1 {{METHOD /path}} (or event `{{name}}`)
@@ -68,15 +90,29 @@ API, because ...}}
 
 ## 4. Data model and migrations
 
+### 4.0 Access patterns (design the schema from these)
+
+| # | Query or write | Frequency | Index / key that serves it |
+| --- | --- | --- | --- |
+| Q1 | {{refunds for an order}} | {{per request, ~50/s peak}} | {{idx (order_id)}} |
+| Q2 | {{a user's refunds, newest first}} | {{~5/s}} | {{idx (user_id, created_at desc)}} |
+| W1 | {{insert refund}} | {{~5k/day}} | {{PK}} |
+
+**Volume and growth:** {{~2M rows/year}}. **Retention:** {{7 years, archive after 2}}.
+**At 10×:** {{partition by month on created_at; Q1/Q2 still hit one partition}}.
+
 ### 4.1 {{table / collection}}
 
 | Field | Type | Null | Default | Index | Notes |
 | --- | --- | --- | --- | --- | --- |
 | {{id}} | {{uuid}} | no | | PK | |
+| {{created_at / updated_at / created_by}} | {{timestamp / id}} | no | {{now}} | | {{audit fields as in the repo's other tables}} |
 
 - **Migration up:** {{...}}
 - **Migration down (rollback):** {{...}}
 - **Backfill:** {{none / plan}}
+- **Compatibility:** {{new columns optional; old code keeps working; removals of old
+  fields are a later release, listed here}}
 
 ## 5. States and transitions
 
@@ -100,6 +136,22 @@ sequenceDiagram
   participant B as {{Service}}
   A->>B: {{request}}
 ```
+
+## 6a. Internal call graph
+
+### {{main flow, e.g. create refund}}
+
+```mermaid
+flowchart LR
+  %% module/class/function level, down to stores and outbound connections (HLD §3a)
+  ctl[{{RefundController.create}}] --> svc[{{RefundService.create}}]
+  svc --> repo[({{RefundRepository → refunds table}})]
+  svc --> gw[{{PaymentGateway.refund}}]
+  svc -.-> evt[[{{publish refund.created}}]]
+```
+
+Allowed direction: {{controller → service → repository / gateway interface; nothing in
+common imports refunds}}.
 
 ## 7. Error matrix
 
@@ -129,8 +181,8 @@ sequenceDiagram
 
 | Level | Scope | Files | Tool |
 | --- | --- | --- | --- |
-| Unit | {{...}} | {{...}} | {{jest}} |
-| Integration | {{...}} | {{...}} | {{supertest}} |
+| Unit | {{...}} | {{...}} | {{the repo's unit test runner}} |
+| Integration | {{...}} | {{...}} | {{the repo's integration setup}} |
 | E2E | {{...}} | {{...}} | {{...}} |
 
 Coverage target: {{from _project.md, default ≥ 90% of changed lines}}.

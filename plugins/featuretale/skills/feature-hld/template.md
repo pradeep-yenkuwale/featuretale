@@ -33,6 +33,33 @@ flowchart TB
   %% component diagram: internal parts and their dependencies
 ```
 
+## 3a. Service interaction map
+
+> Every connection the feature adds, changes or relies on. Found in the code first,
+> confirmed in the interview.
+
+| # | From → To | Internal / external | Sync / async | Protocol | Purpose | Volume (per request / per day) | Timeout · retry | If it fails | New / changed / existing |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| C1 | {{app → refunds-svc}} | {{internal}} | {{sync}} | {{HTTP}} | {{create refund}} | {{1 / 5k}} | {{2 s · none}} | {{show error, user retries}} | {{new}} |
+| C2 | {{refunds-svc → payment provider}} | {{external}} | {{sync}} | {{HTTPS SDK}} | {{issue refund}} | {{1 / 5k}} | {{5 s · 2× backoff}} | {{mark pending, retry job}} | {{new}} |
+| C3 | {{refunds-svc → billing-svc}} | {{internal}} | {{async}} | {{event refund.created}} | {{update invoice}} | {{1 / 5k}} | {{n/a · at-least-once}} | {{dead-letter queue + alert}} | {{new}} |
+
+**Summary:** {{4}} services involved, {{1}} external dependency, {{3}} new connections,
+longest synchronous chain {{2}} hops ({{app → refunds-svc → provider}}).
+
+**Flags:** {{none / sync chain > 3 hops / new external dependency on the request path /
+fan-out to N services / shared database between X and Y / cycle X ↔ Y / call without
+timeout}}, each with the decision taken.
+
+```mermaid
+flowchart LR
+  %% one edge per row above; dashed = async, label = protocol
+  app[{{App}}] -->|HTTP| svc[{{refunds-svc}}]:::new
+  svc -->|HTTPS| ext[({{Payment provider}})]
+  svc -.->|refund.created| bill[{{billing-svc}}]
+  classDef new stroke-dasharray: 5 5
+```
+
 ## 4. Data flow
 
 ### {{US-1 title}}
@@ -55,11 +82,14 @@ sequenceDiagram
 - **Why:** {{reasons, trade-offs}}
 - **Consequences:** {{what this commits us to}}
 
-## 6. Data stores and migrations
+## 6. Data ownership and stores
 
-| Store | Change | Migration / backfill |
-| --- | --- | --- |
-| {{e.g. Postgres calls table}} | {{new table}} | {{none / backfill plan}} |
+| Data | Owner service | Store | Change | Main access patterns | Volume and growth | Retention | Scales by | Migration / backfill |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| {{refunds}} | {{refunds-svc}} | {{Postgres}} | {{new table}} | {{by order id; by user, newest first; daily report}} | {{5k/day, ~2M/year}} | {{7 years (finance)}} | {{indexes; partition by month after 10M rows}} | {{none}} |
+
+One owner per piece of data: other services read it through the owner's API or events,
+not its tables.
 
 ## 7. Non-functional requirements
 

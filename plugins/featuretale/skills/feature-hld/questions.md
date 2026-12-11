@@ -11,16 +11,23 @@ the repo scan. Never ask what `brd.md` or the code already answers.
    latency (p95), availability, data retention?
 3. ★ **Security and privacy:** Authentication and authorisation, encryption in transit and
    at rest, PII handled, audit needs?
-4. **Third parties and infrastructure:** Which third-party services or infrastructure are
-   needed (e.g. TURN/SFU provider, push notifications, payment gateway)? Is a vendor
-   already chosen?
+4. ★ **Connections:** Show the interaction map found in the code. Is it complete? For each
+   new or changed connection: should the caller wait (sync) or not (async), what timeout
+   and retry, and what happens when the other side is down? Ask about every flagged
+   shape (long sync chain, shared database, cycle, new external dependency on the
+   request path).
 
 ## Round 2: data and operations
 
-5. **Data stores:** Which data stores, and does this need a migration or backfill?
-6. **Compatibility and rollout:** What backward-compatibility, rollout and rollback plan do
+5. **Third parties and infrastructure:** Which third-party services or infrastructure are
+   needed (e.g. TURN/SFU provider, push notifications, payment gateway)? Is a vendor
+   already chosen?
+6. **Data stores:** Which data stores, and which service owns each piece of data? What are
+   the main ways the data is read and written, how much and how fast does it grow, how
+   long is it kept? Does it need a migration or backfill?
+7. **Compatibility and rollout:** What backward-compatibility, rollout and rollback plan do
    we need (old clients, API versions, feature flags)?
-7. **Observability:** Which metrics, logs, alerts and dashboards are needed?
+8. **Observability:** Which metrics, logs, alerts and dashboards are needed?
 
 ## Round 3 (only if needed)
 

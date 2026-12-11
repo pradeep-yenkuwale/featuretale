@@ -5,6 +5,40 @@ MAJOR for breaking changes to the tracker format, file layout or skill names; MI
 skills or stages; PATCH for prompt and script fixes. Teams can pin a version and upgrade on
 purpose.
 
+## [0.3.4] - 2026-12-11
+
+Design depth: how services connect, and data and code designed to scale.
+
+### Added
+
+- **HLD service interaction map** (§3a): every connection the feature adds, changes or
+  relies on, found in the code first (HTTP/gRPC clients, SDKs, queue and topic producers
+  and consumers, webhooks, shared databases, inbound callers), each classified internal
+  or external, sync or async, with protocol, purpose, volume, timeout and retry, and
+  failure behaviour. A summary (services, external dependencies, new connections, longest
+  synchronous chain), a Mermaid graph, and flags for risky shapes: sync chains deeper
+  than 3 hops, new external dependencies on the request path, fan-out, shared databases,
+  service cycles, calls without a timeout. The NFR table is checked against it.
+- **HLD data ownership** (§6): one owner per piece of data, with access patterns, volume
+  and growth, retention and how each store scales.
+- **LLD domain models and interfaces** (§2b): business objects with the rules that must
+  always hold and their owner, the data shapes that cross a boundary with versioning, and
+  the interfaces between modules (methods, implementer, callers) following the one-way
+  dependency rule.
+- **LLD schema designed for scale** (§4.0): access patterns first (queries and writes with
+  frequency), an index for each query, growth, retention, what changes at 10×, audit and
+  tenancy fields, and backward-compatible migrations (add, migrate, switch, remove later).
+- **LLD internal call graph** (§6a): module, class and function calls per main flow, down
+  to stores and outbound connections, in the allowed direction.
+- Review: unplanned connections, calls without timeouts, queries without an index, and
+  cross-module calls that bypass the LLD's interfaces are Major findings.
+
+### Fixed
+
+- The LLD still said AC tests must be "integration or e2e"; it now uses `ac_test_level`
+  and the per-stack labels from conventions §10. The LLD test-plan example no longer
+  names JavaScript tools.
+
 ## [0.3.3] - 2026-12-11
 
 Windows fix for the code-level gates, and support for any tech stack, not just JavaScript.

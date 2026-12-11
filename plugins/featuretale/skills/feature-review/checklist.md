@@ -27,6 +27,17 @@ a Blocker.
 
 - [ ] API shapes, status codes and error codes match `lld.md` §API specs and §error matrix.
 - [ ] Schema and migrations match `lld.md` §data model; each migration has a rollback.
+- [ ] Connections match the HLD's service interaction map (§3a): no call to a service,
+      queue, topic, shared database or external provider that the map doesn't list, and
+      every outbound call has the timeout, retry and failure handling the map gives. An
+      unplanned connection or a call without a timeout → Major.
+- [ ] Every query the code adds is served by an index or key from the LLD's access
+      patterns (§4.0); a query with no matching index on a growing table → Major. Schema
+      changes are backward compatible (no rename or drop in the same release as the code
+      change).
+- [ ] Models and module interfaces match the LLD (§2b), and calls between modules follow
+      its internal call graph and allowed direction (§6a). A module calling another
+      feature's implementation instead of the interface → Major.
 - [ ] State machine transitions match `lld.md` §states.
 - [ ] Every deviation from the LLD is recorded in the tracker's Decisions & changes log
       (an unlogged deviation is a Blocker).

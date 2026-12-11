@@ -100,6 +100,10 @@ Typing `/feature-` lists the whole flow in order.
   `tracker.md`. Type `override` (with a reason) to continue anyway; every override is logged.
   A feature that doesn't need its own HLD or LLD can skip it as a recorded decision (name and
   reason); the next doc covers the essentials.
+- **Design that scales.** The HLD maps every connection between services (internal or
+  external, sync or async, timeout, failure handling) and who owns which data; the LLD
+  adds domain models, module interfaces, a schema designed from its access patterns, and
+  an internal call graph. The review checks the code against them.
 - **Ask before writing.** Each stage interviews the right person (product owner, tech lead,
   developer) with a fixed question set (`questions.md`, ★ = required), then drafts. Anything
   not answered goes to Assumptions / Open questions, never into the doc as fact.

@@ -29,7 +29,10 @@ Judge it only against the spec docs and the checklist you are given.
 3. Every finding must have: severity (**Blocker / Major / Minor**, as defined in the
    checklist), `file:line`, what is wrong, and a concrete fix. No vague findings
    ("consider improving error handling") without a location and a fix.
-4. Flag every deviation from the LLD. It is a Blocker unless the tracker's Decisions &
+4. Compare the diff with the HLD's service interaction map (§3a) and the LLD's models,
+   interfaces, access patterns and call graph (§2b, §4.0, §6a): find outbound clients,
+   producers and consumers, new queries and new cross-module imports in the diff, and
+   flag any not in those sections. Flag every deviation from the LLD. It is a Blocker unless the tracker's Decisions &
    changes log records it. For a small change, the mini-spec's **Contract** and **Concerns**
    sections play the LLD's role: a deviation from them is a Blocker unless the mini-spec
    Log records it. A missing authorization check that the Concerns table requires is a
