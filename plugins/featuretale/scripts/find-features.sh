@@ -51,7 +51,7 @@ emit() { # emit <slug> <branch> <source> <tracker-file>
   tasks="$(g execution.tasks_done)/$(g execution.tasks_total)"
   blocked=$(sh "$TRACKER" tasks - --status blocked < "$f" 2>/dev/null | awk 'END { print NR }')
   stale=""
-  for s in brd hld lld plan execution review; do
+  for s in brd hld lld plan execution loadtest review; do
     [ "$(g "$s")" = stale ] && stale="$stale${stale:+,}$s"
   done
   [ "$planned" = 1 ] && [ "$plan" != approved ] && return 0

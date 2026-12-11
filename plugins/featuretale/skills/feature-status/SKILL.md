@@ -34,7 +34,7 @@ allowed-tools:
 
 ## No slug: overview
 
-Show one table, sorted by stage (review → execution → plan → lld → hld → brd → done):
+Show one table, sorted by stage (review → loadtest → execution → plan → lld → hld → brd → done):
 
 | Feature | Stage | Tasks | Blocked | Stale | Branch | Next step |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -42,7 +42,10 @@ Show one table, sorted by stage (review → execution → plan → lld → hld �
 - **Next step** is the command that moves it forward (e.g. `/feature-lld <slug>`,
   `/feature-build <slug>`, `/feature-review <slug>`, "raise MR", `/feature-close <slug>`).
   If a task is `in_progress` (interrupted) or a stage doc is mid-draft, it is
-  `/feature-continue <slug>` with the task or stage named.
+  `/feature-continue <slug>` with the task or stage named. After execution is `done`, the
+  next step is `/feature-review <slug>`, with "(optional: `/feature-loadtest`)" when the
+  load test is `not_started`; a load test `in_progress`, `changes_requested` or `stale`
+  blocks the review, so the next step is `/feature-loadtest <slug>`.
 - Below the table, list blocked tasks and stale stages that need someone, with the owner
   if known. Mention features that exist only on a remote branch.
 - Also list open bug fixes: `check-branch.sh --list` rows of kind `bugfix`.
@@ -53,7 +56,9 @@ Read the tracker from the right place (working tree if on that branch, else
 `git show <branch>:architectures/<slug>/tracker.md`) and show:
 
 1. Stage table: each stage with status, owner, approver (mark self-approvals), date. A
-   `skipped` stage shows who decided and the reason from the log.
+   `skipped` stage shows who decided and the reason from the log. The optional `loadtest`
+   stage is shown between execution and review; when it has run, add the one-line
+   behaviour summary from `loadtest.md` (e.g. "knee at ~120 users, recovered").
 2. Tasks: `tracker.sh tasks -` on that content. Show done/total, in-progress, blocked with
    reasons, and the next unblocked task.
 3. The last 10 entries of the Decisions & changes log, highlighting `OVERRIDE` lines.

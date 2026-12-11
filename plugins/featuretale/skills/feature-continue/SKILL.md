@@ -115,7 +115,9 @@ section without a result (reproduced → failing test → root cause → baselin
 | Tasks `todo`, none in progress | `/feature-build <slug> next` |
 | All tasks done, execution not `done` | `/feature-build <slug>` finish step (§5) |
 | Review `in_progress` with no verdict (interrupted) | `/feature-review <slug>` again |
-| Execution `done`, review not started, or NO-GO fixes done | `/feature-review <slug>` |
+| Load test `in_progress` (interrupted) or `stale` | `/feature-loadtest <slug>`: re-run, or re-confirm with a reason |
+| Load test `changes_requested`, fix tasks done | `/feature-loadtest <slug>` again, to confirm the fix changed the behaviour |
+| Execution `done`, review not started, or NO-GO fixes done | `/feature-review <slug>`. If the HLD has performance targets and the load test is `not_started`, also offer `/feature-loadtest <slug>` first (optional) |
 | Review GO | raise the PR/MR (`git-host.sh pr-command`), then `/feature-close` after the merge |
 | Small change / bug fix | `/small-change <slug>` or `/fix-bug <id>`, resuming at the step found in §4 |
 

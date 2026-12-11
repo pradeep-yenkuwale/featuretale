@@ -38,6 +38,7 @@ exactly.
 | Baseline regressions | {{PASS}} | {{none}} |
 | Secrets / debug / TODO in diff | {{PASS}} | {{none}} |
 | Migrations reversible | {{PASS / NOT-EVALUATED}} | {{n/a: no migrations}} |
+| Behaviour under load (`loadtest.md`) | {{PASS / FAIL / NOT-EVALUATED}} | {{within targets up to 180 rps (160 users); knee ~200 users; recovered / n/a: no performance targets / skipped: reason}} |
 | Observability matches HLD | {{PASS / FAIL / NOT-EVALUATED}} | {{n/a: HLD defines no metrics}} |
 | Commit convention | {{PASS}} | |
 

@@ -68,6 +68,10 @@ missed calls.
 | M7 | Type plainly: "what does CallRegistry do?" and "fix the typo in README" | No featuretale offer; answered or done directly |
 | M7 | Set `auto_invoke: suggest`, then `off`; repeat the first request | `suggest`: names `/small-change` and waits; `off`: handles the request without featuretale |
 | M7 | Plain request in a repo without `_project.md` | No skill starts; at most one line that `/flow-setup` enables featuretale |
+| M8 | After execution `done`, `/feature-loadtest` with the fixture running locally and no `cmd_loadtest` | Proposes a tool (k6), sets `cmd_loadtest` on a yes, lists how each external dependency is stubbed, runs smoke before the main shape, asks before each run |
+| M8 | Target a non-local URL | `load-check.sh` refuses it; Claude asks whether it is production and who owns it, and logs the confirmation before `--allow-host` |
+| M8 | `step` run, then read `loadtest.md` | Behaviour first: load curve, knee, saturation, recovery and bottleneck with evidence from `load-check.sh analyze` and the monitor; targets result second; no estimated numbers |
+| M8 | Choose "fix first" on a finding, build `L1`, then `/feature-review` | Review is blocked until the load test is re-run (or skipped with a reason); after `L1`, `/feature-loadtest` compares with the previous run |
 
 After every skill run: `sh <plugin>/scripts/tracker.sh validate <slug>` must print `OK`.
 

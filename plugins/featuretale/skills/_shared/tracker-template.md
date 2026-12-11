@@ -11,6 +11,7 @@ stages:
   lld: { status: not_started, owner: "", approved_by: "", self_approved: false, date: "" }
   plan: { status: not_started, owner: "", approved_by: "", self_approved: false, date: "" }
   execution: { status: not_started, tasks_done: 0, tasks_total: 0, date: "" }
+  loadtest: { status: not_started, owner: "", approved_by: "", self_approved: false, date: "" }
   review: { status: not_started, owner: "", approved_by: "", self_approved: false, date: "" }
 ---
 

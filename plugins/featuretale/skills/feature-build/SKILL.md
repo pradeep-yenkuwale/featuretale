@@ -181,6 +181,10 @@ When every task is `done`:
    after the fact: say which tasks have no red evidence; the review reports it.
 2. If green: `tracker.sh set <slug> execution done` (moves to `current_stage: review`),
    `tracker.sh validate <slug>`, commit any tracker change as `chore(<slug>): execution done`.
-3. Next: **`/feature-review <slug>`**.
+3. Next: **`/feature-review <slug>`**. If the HLD (§7) or BRD sets performance targets
+   (latency, throughput, users) or the feature is on a hot path, first offer the optional
+   **`/feature-loadtest <slug>`** to see how the system behaves under load. If it is
+   `changes_requested` (the fix tasks came from a load test), say that the next step is
+   `/feature-loadtest <slug>` again, to confirm the fix.
 
 If tasks remain, report progress (`tracker.sh get <slug>`) and the next unblocked task.

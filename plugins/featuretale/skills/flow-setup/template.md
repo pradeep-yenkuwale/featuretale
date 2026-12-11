@@ -1,6 +1,6 @@
 ---
 # featuretale project profile. Scripts read the keys in this front matter; keep one key per line.
-featuretale_version: 0.3.4
+featuretale_version: 0.4.0
 updated: {{date}}
 base_branch: main
 git_host: {{github|gitlab}}
@@ -78,6 +78,22 @@ complexity_match: ""
 #   rust:   crates can't depend on each other in a cycle; modules can, and need a tool
 # Verify it can fail: a dependency check that never reports a cycle proves nothing.
 cmd_dep_check: "{{e.g. npx madge --circular --extensions ts src}}"
+# Load tests (optional, /feature-loadtest). The command must write PER-REQUEST results to
+# <results>; placeholders: <scenario> <target> <shape> <results> <max_users> (also exported as
+# FT_SCENARIO FT_TARGET FT_SHAPE FT_RESULTS FT_MAX_USERS). Leave "" until a tool is chosen.
+#   k6:     k6 run --out csv=<results> -e TARGET=<target> -e SHAPE=<shape> -e MAX_USERS=<max_users> <scenario>
+#   jmeter: jmeter -n -t <scenario> -l <results> -Jtarget=<target> -Jshape=<shape> -Jmax_users=<max_users>
+#   vegeta: sh <scenario>   (the script runs vegeta attack | vegeta encode --to csv > "$FT_RESULTS")
+#   other:  any tool that writes the generic CSV: timestamp,latency_ms,ok,label,status,users
+cmd_loadtest: ""
+# Hosts a load test may target (space-separated; ".example.com" matches subdomains).
+# Never production. Empty = localhost only.
+loadtest_hosts: "localhost 127.0.0.1"
+loadtest_max_users: 50
+# Optional read-only command sampled during a run (every loadtest_monitor_every seconds),
+# e.g. docker stats --no-stream --format "{{.Name}} {{.CPUPerc}} {{.MemUsage}}"
+cmd_load_monitor: ""
+loadtest_monitor_every: 5
 # Gates used by /feature-review
 gate_ac_tested: 100
 gate_changed_line_coverage: 90

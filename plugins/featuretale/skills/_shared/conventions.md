@@ -17,13 +17,14 @@ the same command prefixed with `sh `.
 | `architectures/_ideas/<slug>/idea.md` | `/feature-idea` (optional) | current branch; `/feature-brd` moves it to `<slug>/idea.md` |
 | `architectures/<slug>/brd.md, hld.md, lld.md, plan.md, review.md` | stage skills | `feature/<slug>` until merge |
 | `architectures/<slug>/tracker.md` | `tracker.sh` only | `feature/<slug>` until merge |
+| `architectures/<slug>/loadtest.md`, `loadtests/<slug>/` | `/feature-loadtest` (optional) | `feature/<slug>`; raw results in `loadtests/<slug>/results/` are not committed |
 | `architectures/small-changes/<slug>/mini-spec.md` | `/small-change` | `feature/<slug>` |
 | `architectures/bugfixes/<id>-<slug>/bugfix.md` | `/fix-bug` | `bugfix/<id>-<slug>` |
 
 **Template override.** Before filling a skill's `template.md`, check for
 `architectures/_templates/<file>` in the product repo (for example `_templates/brd.md`,
 `_templates/hld.md`, `_templates/lld.md`, `_templates/plan.md`, `_templates/review.md`,
-`_templates/mini-spec.md`, `_templates/bugfix.md`, `_templates/idea.md`). If it exists, use it instead of the
+`_templates/mini-spec.md`, `_templates/bugfix.md`, `_templates/idea.md`, `_templates/loadtest.md`). If it exists, use it instead of the
 plugin template. Keep the featuretale-required sections (Assumptions, Open questions,
 AI suggestions) even if the team template leaves them out.
 
@@ -57,6 +58,12 @@ AI suggestions) even if the team template leaves them out.
 - Stage statuses: `not_started → draft → in_review → approved`, plus `changes_requested`
   and `stale`. Execution: `not_started → in_progress → done`. Review: `in_progress`, then
   `approved` (GO) or `changes_requested` (NO-GO).
+- Optional `loadtest` stage, between execution and review: `not_started` (default, fine to
+  leave), `in_progress`, `approved` (behaviour signed off by a person), `changes_requested`
+  (fix tasks; execution goes back to `in_progress`), `skipped` (with name and reason),
+  `stale` (code or design changed after sign-off). Review can't start while it is
+  `in_progress`, `changes_requested` or `stale`. Older trackers without the line read it as
+  `not_started`; tracker.sh adds the line when it is first set.
 - Task statuses: `todo → in_progress → done`, plus `blocked` with a reason.
 - `tracker.sh` exit codes: `0` ok, `1` usage error, `2` gate rejected, `3` invalid tracker.
 
@@ -69,7 +76,8 @@ AI suggestions) even if the team template leaves them out.
    don't block the stage, but a missing key means the gate that needs it reports
    NOT-EVALUATED (§11).
 2. **Previous stage.** A stage starts only when the stage before it is `approved`
-   (execution needs plan `approved`; review needs execution `done`). Check with
+   (execution needs plan `approved`; review needs execution `done`; the optional load test
+   needs execution `done`). Check with
    `tracker.sh get <slug>`. If it is not, say exactly what is missing and stop.
 3. **Override.** The developer may type `override` to continue anyway. Ask for a one-line
    reason, then pass it as `--override "<reason>"` on the next `tracker.sh set`. tracker.sh
@@ -296,6 +304,7 @@ skill's own steps:
    | Status questions ("where are we", "what's next", "what's blocked") | `/feature-status` (no question asked) |
    | "Continue", "resume", "where was I", "next step", or carrying on with work in progress | `/feature-continue`; it finds the work and where it stopped, then hands off |
    | A specific next action on the current feature ("implement T3", "write the LLD") | that stage's skill directly |
+   | "Load test", "stress test", "how many users can it handle", "will it hold at peak", performance or capacity of a built feature | `/feature-loadtest` |
    | "Skip the HLD", "go straight to the LLD", "no design needed" | the stage the user wants next; it records the skip (§4.9) |
    | The request changes something an approved doc defines (a requirement, an API, a schema, the plan) | `/feature-change` |
    | Existing behaviour is wrong compared with what was intended or documented: error, crash, regression, stack trace | `/fix-bug` |
@@ -376,3 +385,25 @@ criteria need.
 **Design changes.** A new shared module, a new pattern, or moving code between modules that
 the LLD didn't plan is a design decision: highlight it and ask before doing it (§4.5), and
 log the decision.
+
+## 14. Load tests: behaviour first, safely
+
+`/feature-loadtest` is optional and runs after execution is `done`. It describes how the
+system behaves under load before it judges it:
+
+- **Behaviour is the result.** Latency (p50/p95/p99), throughput and errors per time window
+  as load rises and falls; the knee (latency starts to climb), saturation (throughput stops
+  growing), recovery after the load drops, drift over a long run, and the first resource to
+  run out, with evidence. Targets from HLD §7 are checked second:
+  `SCRIPTS/load-check.sh analyze` prints `result=PASS|FAIL|NOT-EVALUATED` for the targets,
+  with `capacity_within_targets` (the highest load that met them). No targets →
+  NOT-EVALUATED, and the behaviour is still reported.
+- **Measured, never estimated.** Numbers come from `load-check.sh analyze` on per-request
+  results; server-side signals from `cmd_load_monitor`, logs or the user's dashboards. A
+  number nobody measured is not written down.
+- **Safe by default.** Targets must be in `loadtest_hosts` (default: localhost) or confirmed
+  by the user as not production; external dependencies are stubbed or sandboxed, never
+  loaded; users are capped at `loadtest_max_users`; a smoke run comes first; each run is
+  announced and started on a yes.
+- **Changes after sign-off.** A task that changes code after the load test is `approved`
+  marks it `stale`. Re-run it, or re-confirm with a logged reason.

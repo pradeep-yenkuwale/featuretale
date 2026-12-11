@@ -78,6 +78,12 @@ Look, don't guess. For each value, note the file that proves it.
 - **Circular dependencies (`cmd_dep_check`):** madge (JS/TS), import-linter (Python), or
   nothing needed for Go (it refuses import cycles at compile time). Dart allows import
   cycles, so a Dart repo needs a tool too.
+- **Load tests (optional, `cmd_loadtest`):** existing k6 scripts, `*.jmx` (JMeter),
+  `locustfile.py`, Gatling simulations, vegeta targets or Artillery yaml, and how CI runs
+  them. Build the command from the template examples so it writes per-request results to
+  `<results>`. Nothing found → leave `cmd_loadtest: ""`; `/feature-loadtest` sets it up when
+  it is first needed. Keep `loadtest_hosts` to local hosts unless the user names a
+  non-production environment.
 - **Git:** `git remote get-url origin`, `${CLAUDE_PLUGIN_ROOT}/scripts/git-host.sh info`,
   `git symbolic-ref --short refs/remotes/origin/HEAD`, local branches.
 - **Layout:** top-level source folders, main modules (name + one-line purpose from their

@@ -53,6 +53,10 @@ a Blocker.
       defines (auth checks, PII handling, metrics/logs/alerts named in the HLD). Each part the
       HLD leaves empty is NOT-EVALUATED ("HLD defines no alerts"), not PASS.
 
+- [ ] Load test (if run): the findings in `loadtest.md` are fixed or accepted by a named
+      person, and no task changed code after the load test without a re-run or a recorded
+      re-confirmation. Performance targets with no load test → NOT-EVALUATED, never PASS.
+
 ## 3. Correctness and robustness
 
 - [ ] Edge cases from the BRD and LLD (empty, error, offline, timeout, concurrent) are handled.

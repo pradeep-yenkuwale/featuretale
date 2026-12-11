@@ -8,7 +8,7 @@ whole story into your repo: the requirements, the design, the plan, the decision
 tracker that any developer or agent can pick up from.
 
 ```
-idea → BRD → HLD → LLD → plan → test-first build → independent review → close
+idea → BRD → HLD → LLD → plan → test-first build → load test (optional) → independent review → close
 ```
 
 ## Why featuretale
@@ -87,6 +87,10 @@ and trivial edits never trigger a flow, so it stays out of the way for small thi
 - **Clean, reusable code.** Before writing, each task reuses existing constants, helpers and
   services; imports stay one-way, so no circular dependencies; any function above your
   complexity limit (e.g. 5) is split into small reusable functions. Both are checked by script.
+- **Behaviour under load.** An optional load test shows how latency, throughput and errors
+  change as load rises, where the system slows down and stops scaling, what runs out
+  first, and whether it recovers. It runs only against safe targets, never production or
+  a third party.
 - **Independent review.** A separate reviewer subagent sees only the docs and the diff and
   returns GO or NO-GO with `file:line` findings.
 - **GitHub and GitLab.** PR and `gh`, or MR and `glab`, detected from `origin`. featuretale
@@ -131,6 +135,7 @@ Full names are `/featuretale:<skill>`; the short form works when no other plugin
 | 3 | `/feature-lld` | `lld.md` with an impact map |
 | 4 | `/feature-plan` | `plan.md`, tracker tasks |
 | 5 | `/feature-build` | code and tests, one commit per task |
+| Optional | `/feature-loadtest` | `loadtest.md`: how the system behaves under load (knee, saturation, recovery, bottleneck) |
 | 6 | `/feature-review` | `review.md`, PR/MR description |
 | After merge | `/feature-close` | release notes, tracker `done` |
 | Any time | `/feature-continue` | picks up where the work stopped, including an interrupted task |
@@ -149,6 +154,7 @@ request to the right skill, then asks before starting it:
 | "We need team workspaces with roles and billing" | `/feature-brd` |
 | "Checkout returns a 500 when the cart is empty" | `/fix-bug` |
 | "What if users could schedule posts?" | `/feature-idea` |
+| "How many users can the status endpoint handle?" | `/feature-loadtest` |
 | "Where are we on payments?" | `/feature-status` (runs straight away; read-only) |
 | "Continue", "where was I?" | `/feature-continue`: finds the work, shows where it stopped, resumes it |
 
@@ -164,10 +170,12 @@ your-app/
     ├── _project.md                  # commands, base branch, host, coverage gates
     ├── _templates/                  # optional: your team's versions of the templates
     ├── _ideas/<slug>/idea.md
-    ├── <feature-slug>/              # brd, hld, lld, plan, review + tracker.md
+    ├── <feature-slug>/              # brd, hld, lld, plan, loadtest, review + tracker.md
     ├── small-changes/<slug>/mini-spec.md
     └── bugfixes/<id>-<slug>/bugfix.md
 ```
+
+Optional load-test scenarios go in `loadtests/<slug>/`.
 
 Plain Markdown, reviewed in the same PR/MR as the code.
 
@@ -182,7 +190,7 @@ Plain Markdown, reviewed in the same PR/MR as the code.
 
 ### Any tech stack
 
-featuretale doesn't assume a language. Every command (build, test, lint, coverage,
+featuretale doesn't assume a language. Every command (build, test, lint, coverage, load test,
 complexity, dependency check) comes from your repo's profile, which `/flow-setup` detects
 from the build files and CI: npm/pnpm/yarn, Maven/Gradle, dotnet, Go modules, Cargo, pip/
 Poetry, Bundler, Composer, SwiftPM/Xcode, Flutter, and monorepos. The scripts are plain

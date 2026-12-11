@@ -173,6 +173,48 @@ T red-check "$R" | grep -q "^T2	missing" && ok "red-check names the task" || bad
 T log "$R" "T2 red: not observed (tests written after partial code)" >/dev/null
 expect_rc 2 "red not observed is NOT-EVALUATED" T red-check "$R"
 
+echo "tracker.sh: optional loadtest stage"
+L=loadtest-demo
+T init "$L" --owner a >/dev/null
+expect_eq "not_started" "$(T get $L loadtest)" "loadtest starts not_started"
+expect_rc 2 "loadtest gated on execution done" T set "$L" loadtest in_progress
+expect_rc 0 "loadtest can be skipped any time (with name and reason)" T set "$L" loadtest skipped --by lead --reason "no perf targets"
+expect_rc 0 "loadtest reopened" T set "$L" loadtest not_started
+for st in brd hld lld plan; do [ $st = brd ] || T set "$L" $st draft >/dev/null; T set "$L" $st approved --by a >/dev/null; done
+T task "$L" T1 done --title one >/dev/null; T set "$L" execution done >/dev/null
+expect_rc 0 "review can start with loadtest not_started (optional)" T set "$L" review in_progress
+expect_rc 0 "review back to not_started" T set "$L" review not_started
+expect_rc 0 "loadtest in_progress after execution done" T set "$L" loadtest in_progress
+expect_eq "loadtest" "$(T get $L current_stage)" "current_stage is loadtest while it runs"
+expect_rc 2 "review blocked while loadtest in_progress" T set "$L" review in_progress
+expect_rc 0 "loadtest changes_requested" T set "$L" loadtest changes_requested --by lead
+expect_eq "in_progress" "$(T get $L execution)" "loadtest findings send execution back"
+expect_rc 2 "review blocked while loadtest changes_requested" T set "$L" review in_progress
+T task "$L" L1 done --title "add index" >/dev/null; T set "$L" execution done >/dev/null
+T set "$L" loadtest in_progress >/dev/null
+expect_rc 1 "loadtest approval needs --by" T set "$L" loadtest approved
+expect_rc 0 "loadtest approved" T set "$L" loadtest approved --by lead
+expect_eq "review" "$(T get $L current_stage)" "approved loadtest moves on to review"
+expect_rc 0 "tracker with loadtest validates" T validate "$L"
+T task "$L" F1 in_progress --title "review fix" >/dev/null
+expect_eq "stale" "$(T get $L loadtest)" "code change after sign-off marks loadtest stale"
+T task "$L" F1 done >/dev/null; T set "$L" execution done >/dev/null
+expect_rc 2 "review blocked while loadtest stale" T set "$L" review in_progress
+expect_rc 0 "review override logged" T set "$L" review in_progress --override "fix touched only a log line"
+T set "$L" review not_started >/dev/null
+expect_rc 0 "stale loadtest re-confirmed" T set "$L" loadtest approved --by lead
+T stale "$L" --from lld >/dev/null
+expect_eq "stale" "$(T get $L loadtest)" "design change marks loadtest stale"
+# A tracker from before 0.4.0 has no loadtest line
+O=old-tracker
+T init "$O" --owner a >/dev/null
+OF=$(T path "$O"); grep -v '^  loadtest:' "$OF" > "$OF.x" && mv "$OF.x" "$OF"
+expect_eq "not_started" "$(T get $O loadtest)" "old tracker reads loadtest as not_started"
+expect_rc 0 "old tracker validates" T validate "$O"
+expect_rc 0 "old tracker: skipping adds the loadtest line" T set "$O" loadtest skipped --by a --reason "internal tool"
+grep -q '^  loadtest: { status: skipped' "$OF" && ok "loadtest line inserted" || bad "loadtest line inserted"
+expect_rc 0 "old tracker validates after insert" T validate "$O"
+
 echo "check-branch.sh"
 CB() { sh "$S/check-branch.sh" "$@"; }
 expect_eq "$(printf 'feature\tone-to-one-voice-calling')" "$(CB feature/one-to-one-voice-calling)" "parses feature branch"
@@ -378,6 +420,59 @@ rm src/cycle
 sed '/cmd_dep_check/d' architectures/_project.md > p.x && mv p.x architectures/_project.md
 expect_rc 2 "no cmd_dep_check is NOT-EVALUATED" CC deps
 expect_rc 64 "unknown check is a usage error" CC lint
+
+echo "load-check.sh"
+LC() { sh "$S/load-check.sh" "$@"; }
+new_repo "$WORK/loadrepo" ""
+mkdir -p architectures loadtests
+expect_rc 0 "localhost is an allowed target" LC host http://localhost:3000/api
+expect_rc 0 "IPv6 loopback is allowed" LC host "http://[::1]:8080/"
+expect_rc 3 "other hosts are refused by default" LC host https://api.example.com/v1
+printf -- '---\nloadtest_hosts: "localhost .staging.example.test"\ncmd_loadtest: "sh <scenario>"\nloadtest_max_users: 7\n---\n' > architectures/_project.md
+expect_rc 0 "a listed domain suffix is allowed" LC host https://api.staging.example.test/x
+expect_rc 3 "a lookalike host is refused" LC host https://staging.example.test.evil.io/
+# Fake tool: writes generic per-request results and echoes the cap it was given
+cat > loadtests/fake.sh <<'SH'
+echo "max=$FT_MAX_USERS shape=$FT_SHAPE"
+printf 'timestamp,latency_ms,ok,label,status,users\n1700000000000,10,1,GET /x,200,1\n1700000001000,12,1,GET /x,200,1\n' > "$FT_RESULTS"
+SH
+expect_rc 3 "run refuses a non-allowed target" LC run loadtests/fake.sh --target https://prod.example.com --shape smoke --out loadtests/r1
+expect_rc 0 "run with an allowed target" LC run loadtests/fake.sh --target http://localhost:3000 --shape smoke --out loadtests/r1
+grep -q "max=7 shape=smoke" loadtests/r1/run.log && ok "run passes FT_MAX_USERS and FT_SHAPE" || bad "run passes FT_MAX_USERS and FT_SHAPE"
+expect_rc 0 "run with --allow-host after user confirmation" LC run loadtests/fake.sh --target https://perf.internal.test --shape smoke --out loadtests/r2 --allow-host
+grep -q "confirmed by user" loadtests/r2/run.env && ok "confirmed host recorded in run.env" || bad "confirmed host recorded in run.env"
+printf 'exit 0\n' > loadtests/noresults.sh
+expect_rc 2 "a run without results is NOT-RUN" LC run loadtests/noresults.sh --target http://localhost --shape smoke --out loadtests/r3
+# Step load: 10..160 users, throughput flat at 50 rps from 80 users, errors at 160, then back to 10
+awk 'BEGIN { print "timestamp,latency_ms,ok,label,status,users"
+  split("10 20 40 80 160 160 10 10", U, " "); split("10 20 40 50 50 50 10 10", R, " ")
+  split("20 20 21 60 300 320 22 21", Lt, " "); split("0 0 0 0 3 4 0 0", E, " ")
+  for (w = 1; w <= 8; w++) { c = R[w] * 10
+    for (i = 0; i < c; i++) { ok = (i % 100 < E[w]) ? 0 : 1
+      printf "%d,%.1f,%d,%s,%d,%d\n", 1700000000000 + (w - 1) * 10000 + int(i * 10000 / c), Lt[w] * (0.8 + 0.04 * (i % 10)), ok, (i % 3 ? "PATCH /users/:id" : "GET /users"), ok ? 200 : 503, U[w] } } }' > step.csv
+LA=$(LC analyze step.csv --window 10); rc=$?
+expect_eq "2" "$rc" "no targets: behaviour only, NOT-EVALUATED"
+printf '%s\n' "$LA" | grep -q "^knee=p95 rose to .* users=80" && ok "knee found at 80 users" || bad "knee found at 80 users" "$(printf '%s\n' "$LA" | grep knee)"
+printf '%s\n' "$LA" | grep -q "^saturation=throughput stopped growing at ~50.0 rps (80 users)" && ok "saturation found" || bad "saturation found"
+printf '%s\n' "$LA" | grep -q "^recovery=recovered" && ok "recovery after the load drops" || bad "recovery after the load drops"
+printf '%s\n' "$LA" | grep -q "^requests=2400" && ok "all requests counted" || bad "all requests counted"
+expect_rc 0 "targets met up to the expected rate: PASS" LC analyze step.csv --window 10 --p95 200 --errors 1 --rps 40
+expect_rc 1 "targets not met at the expected rate: FAIL" LC analyze step.csv --window 10 --p95 200 --errors 1 --rps 60
+LC analyze step.csv --window 10 --p95 200 --rps 60 | grep -q "^capacity_within_targets=50.0 rps" && ok "capacity within targets reported" || bad "capacity within targets reported"
+# Not recovered: latency stays high after the load drops
+sed 's/^\(17000000[67][0-9]*\),[0-9.]*,/\1,500,/' step.csv > stuck.csv
+LC analyze stuck.csv --window 10 | grep -q "^recovery=NOT recovered" && ok "no recovery detected" || bad "no recovery detected"
+# Tool formats
+printf 'metric_name,timestamp,metric_value,check,error,error_code,expected_response,group,method,name,proto,scenario,service,status,subproto,tls_version,url,extra_tags\nvus,1700000000,5,,,,,,,,,,,,,,,\nhttp_req_duration,1700000000,12.5,,,,true,,GET,http://h/x,,,,200,,,http://h/x,\nhttp_req_failed,1700000000,0,,,,true,,GET,http://h/x,,,,200,,,http://h/x,\nhttp_req_duration,1700000001,40,,,,false,,GET,http://h/x,,,,500,,,http://h/x,\n' > k6.csv
+LC analyze k6.csv --errors 10 | grep -q "^requests=2" && ok "k6 CSV read (only http_req_duration rows)" || bad "k6 CSV read"
+expect_rc 1 "k6 failed request counted as an error" LC analyze k6.csv --errors 10
+printf 'timeStamp,elapsed,label,responseCode,success,allThreads\n1700000000000,15,"Get, user",200,true,3\n1700000000500,25,"Get, user",503,false,3\n' > jm.jtl
+LC analyze jm.jtl | grep -q "^Get, user	2	" && ok "JMeter JTL read, quoted label kept" || bad "JMeter JTL read"
+printf '1700000000000000000,200,15000000,0,10,,,,1,GET,http://h/a,\n1700000000500000000,0,30000000,0,0,timeout,,,2,GET,http://h/a,\n' > veg.csv
+LC analyze veg.csv | grep -q "^error_pct=50.00" && ok "vegeta CSV read (timeout is an error)" || bad "vegeta CSV read"
+printf 'a,b\n1,2\n' > junk.csv
+expect_rc 64 "unknown results format is a usage error" LC analyze junk.csv
+expect_rc 64 "missing results file is a usage error" LC analyze nope.csv
 
 echo "any stack: coverage formats and test files"
 COV() { sh "$S/changed-coverage.sh" "$@"; }

@@ -69,8 +69,15 @@ case "$cm" in
   ""|*[!0-9]*) [ -z "$cm" ] || warn "complexity_max '$cm' is not a whole number" ;;
 esac
 
+# 3d. load-test numbers
+for k in loadtest_max_users loadtest_monitor_every; do
+  v=$(get "$k")
+  case "$v" in ""|*[!0-9]*) [ -z "$v" ] || warn "$k '$v' is not a whole number" ;; esac
+done
+
 # 4. leftover template placeholders
-ph=$(fm | grep -n '{{' | cut -d: -f1 | tr '\n' ' ')
+# (comment lines and Go-template values such as docker's {{.Name}} are not placeholders)
+ph=$(fm | awk '!/^[ \t]*#/ { l = $0; gsub(/[{][{][.][^}]*[}][}]/, "", l); if (index(l, "{{")) printf "%d ", NR }')
 [ -z "$ph" ] || warn "template placeholders left in the front matter (lines: $ph); fill or empty them"
 
 # 5. staleness against build/test/CI files

@@ -5,6 +5,45 @@ MAJOR for breaking changes to the tracker format, file layout or skill names; MI
 skills or stages; PATCH for prompt and script fixes. Teams can pin a version and upgrade on
 purpose.
 
+## [0.4.0] - 2026-12-11
+
+Load testing as an optional stage that reports how the system behaves under load.
+
+### Added
+
+- **`/feature-loadtest`**, an optional stage between build and review. It reads the
+  targets and the things to watch from the design (HLD §7 and §3a, LLD §4.0, §2b, §6a),
+  interviews for environment, expected load, journeys, test data and external
+  dependencies, writes the scenario to `loadtests/<slug>/`, runs a smoke run and then a
+  `step`, `spike` or `soak` shape, and writes `loadtest.md`. The behaviour comes first:
+  the load curve, knee, saturation, recovery, drift, slowest endpoints, errors,
+  server-side signals and the bottleneck with evidence, with the design's hypotheses
+  confirmed or refuted. The targets result comes second. Findings become `L<n>` fix tasks
+  (back to execution), a `/feature-change`, or are accepted by name.
+- **`load-check.sh`**: `host` (is the target allowed), `run` (runs `cmd_loadtest` with
+  placeholders and `FT_*` variables, samples `cmd_load_monitor` during the run) and
+  `analyze` (k6 CSV, JMeter JTL, vegeta CSV or a generic CSV → per-window p50/p95/p99,
+  rps, errors and users; knee, peak throughput, saturation, recovery, drift, capacity
+  within targets, slowest endpoints, top errors; PASS / FAIL / NOT-EVALUATED for targets).
+- **Safety rules:** targets limited to `loadtest_hosts` (default localhost) unless the
+  user confirms a non-production host; external dependencies stubbed or sandboxed; users
+  capped at `loadtest_max_users`; smoke first; every run announced and started on a yes.
+- **Tracker `loadtest` stage** (optional): `not_started`, `in_progress`, `approved`,
+  `changes_requested`, `skipped`, `stale`. Review can't start while it is `in_progress`,
+  `changes_requested` or `stale` (override with a reason). A task that changes code after
+  sign-off marks it `stale`; design changes upstream mark it stale too. Older trackers
+  without the line read it as `not_started`, and the line is added when it is first set.
+- Profile keys `cmd_loadtest`, `loadtest_hosts`, `loadtest_max_users`, `cmd_load_monitor`,
+  `loadtest_monitor_every`; `/flow-setup` detects existing load-test tools.
+- Review: a "Behaviour under load" check (from `loadtest.md`; NOT-EVALUATED when the HLD
+  sets performance targets and no load test ran). Status, continue, build and routing
+  (conventions §12, §14) know the new stage.
+
+### Fixed
+
+- `profile-check.sh` no longer reports comment lines or Go-template values (docker's
+  `{{.Name}}`) as leftover placeholders.
+
 ## [0.3.4] - 2026-12-11
 
 Design depth: how services connect, and data and code designed to scale.

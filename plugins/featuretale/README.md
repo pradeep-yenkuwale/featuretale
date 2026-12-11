@@ -1,7 +1,7 @@
 # featuretale
 
 Gated, test-first feature delivery for Claude Code. featuretale takes a feature from business
-requirement to a reviewed feature branch: **BRD → HLD → LLD → plan → build → review**.
+requirement to a reviewed feature branch: **BRD → HLD → LLD → plan → build → (load test) → review**.
 Every stage writes into `architectures/<feature-slug>/` in your product repo, and
 `tracker.md` records where the feature stands, so any developer or AI agent can resume at
 the right step.
@@ -86,6 +86,7 @@ rules: conventions §12.
 | 5 Build | `/feature-build [slug] [task]` | code, tests, one commit per task |
 | 6 Review and sign-off | `/feature-review [slug]` | `review.md`, PR/MR description |
 | After merge | `/feature-close [slug]` | release notes, tracker `done` |
+| 5b Optional: load test | `/feature-loadtest [slug] [shape]` | `loadtest.md`, scenario in `loadtests/<slug>/` |
 | Any time | `/feature-continue [slug]` | resume where the work stopped (stage, interrupted task, review fixes) |
 | Any time | `/feature-status [slug]` | read-only status |
 | Any time | `/feature-change <slug>` | controlled change to approved docs |
@@ -115,6 +116,11 @@ Typing `/feature-` lists the whole flow in order.
 - **Clean code, measured.** Each task reuses existing constants, helpers and services before
   writing new ones, keeps imports one-way (no circular dependencies), and splits any
   function above `complexity_max` into small reusable functions; `code-check.sh` measures both.
+- **Behaviour under load (optional).** `/feature-loadtest` runs a smoke run, then a step,
+  spike or soak load against a safe target, and reports how the system behaves: latency
+  and throughput as load rises, where it slows down (knee) and stops scaling, what runs
+  out first, and whether it recovers. HLD targets are checked second. Production and
+  third-party APIs are never loaded.
 - **Independent review.** `/feature-review` runs the `feature-reviewer` subagent on the docs and
   the diff only, and returns GO / NO-GO. NO-GO adds fix tasks and sends the feature back to build.
 - **GitHub and GitLab.** The host is detected from `origin`: GitHub uses PR and `gh`, GitLab
@@ -131,10 +137,11 @@ your-app/
     ├── _templates/                # optional team overrides: brd.md, hld.md, lld.md, plan.md, ...
     ├── _ideas/<slug>/idea.md      # /feature-idea: shaped ideas, kept even if dropped
     ├── <feature-slug>/            # lives on feature/<slug> until the PR/MR merges
-    │   ├── idea.md (if any)  brd.md  hld.md  lld.md  plan.md  review.md
+    │   ├── idea.md (if any)  brd.md  hld.md  lld.md  plan.md  loadtest.md  review.md
     │   └── tracker.md             # stage + task status, decisions log (written by tracker.sh)
     ├── small-changes/<slug>/mini-spec.md
     └── bugfixes/<id>-<slug>/bugfix.md
+loadtests/<slug>/                  # /feature-loadtest scenario (results/ not committed)
 ```
 
 ## Scripts
@@ -149,6 +156,7 @@ All in `scripts/`, POSIX sh + awk, no other dependencies (macOS, Linux, Git Bash
 | `check-branch.sh` | parse `feature/<slug>` / `bugfix/<id>-<slug>`, `--list`, `--slug`, `--clean`, `--exists`, `--git-state` (merge/rebase in progress), `--merged` (work already merged, any merge style) |
 | `changed-coverage.sh` | changed-line coverage from `git diff` + lcov, Cobertura XML or JaCoCo XML → PASS / FAIL / NOT-EVALUATED |
 | `ac-coverage.sh` | a named test exists for every `AC-n` in a spec (`--bug <id>` for bug fixes) |
+| `load-check.sh` | `host` (target allowed?), `run` (runs `cmd_loadtest` safely, samples `cmd_load_monitor`), `analyze` (k6 / JMeter / vegeta / generic CSV → load curve, knee, saturation, recovery, drift, targets) |
 | `code-check.sh` | `complexity` (no function over `complexity_max`) and `deps` (no new circular dependencies) on changed files |
 | `profile-check.sh` | profile drift: version, missing keys, placeholders, stale commands |
 

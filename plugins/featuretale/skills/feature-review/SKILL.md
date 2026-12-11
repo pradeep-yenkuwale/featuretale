@@ -37,7 +37,9 @@ project's test/lint/coverage commands and the featuretale scripts. Never push or
    - `feature/<slug>` + `architectures/<slug>/tracker.md` → **feature**: `brd.md`, `hld.md`,
      `lld.md`, `plan.md`, `tracker.md`. A stage the tracker shows as `skipped` has no doc;
      use the section that absorbed it (conventions §4.9). Gate: `execution` must be `done`
-     (else stop, or override with reason). Then `tracker.sh set <slug> review in_progress`.
+     (else stop, or override with reason), and the optional `loadtest` must not be
+     `in_progress`, `changes_requested` or `stale` (tracker.sh enforces it; next step
+     `/feature-loadtest <slug>`). Then `tracker.sh set <slug> review in_progress`.
    - `feature/<slug>` + `architectures/small-changes/<slug>/mini-spec.md` → **small change**.
    - `bugfix/<id>-<slug>` + `architectures/bugfixes/<id>-<slug>/bugfix.md` → **bug fix**.
 5. `git-host.sh info` → PR or MR wording and the default base branch.
@@ -86,6 +88,16 @@ On `git log <base>..HEAD` and `git diff <base>...HEAD`:
    abstraction → Minor.
 8. **Migrations:** each has a down/rollback path. No migrations in the diff → NOT-EVALUATED
    ("no migrations"), shown as n/a.
+9. **Behaviour under load** (feature only): read the `loadtest` status and `loadtest.md`.
+   - `approved` → copy its behaviour summary (capacity within targets, knee, saturation,
+     recovery) and its targets result into review.md. Findings the person accepted are
+     listed as accepted, with who accepted them.
+   - `skipped` → NOT-EVALUATED with the logged reason.
+   - `not_started` and the HLD §7 or BRD sets performance targets → NOT-EVALUATED
+     ("performance targets set, no load test run"), listed for sign-off. No targets →
+     NOT-EVALUATED ("no performance targets"), shown as n/a.
+   - Code changed after the load test (it went `stale` and was re-confirmed without a new
+     run) → say so in the summary.
 
 **Every check gets PASS, FAIL or NOT-EVALUATED** (conventions §11). A check that has nothing
 to measure (no coverage data, no ACs in the spec, the HLD defines no metrics) is

@@ -13,6 +13,10 @@
 #   tracker.sh set <slug> <stage> <status> [--by <name>] [--self] [--owner <name>] [--override "<reason>"]
 #                                            [--reason "<why>"]   (status skipped: hld or lld only,
 #                                            needs --by and --reason; counts as approved for the gates)
+#                                            Optional stage "loadtest" (after execution, before review):
+#                                            not_started in_progress approved changes_requested skipped stale.
+#                                            Review can't start while it is in_progress, changes_requested
+#                                            or stale (without --override). Older trackers get the line added.
 #   tracker.sh task <slug> <task-id> <status> [--title <text>] [--owner <name>] [--commit <sha>]
 #                                            [--reason <text>] [--override "<reason>"]
 #   tracker.sh tasks <slug|-> [--status <status>]   (TSV: id, title, owner, status, commit, notes)
@@ -38,7 +42,8 @@ SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 PLUGIN_ROOT=${CLAUDE_PLUGIN_ROOT:-$(dirname -- "$SCRIPT_DIR")}
 TEMPLATE="$PLUGIN_ROOT/skills/_shared/tracker-template.md"
 
-STAGES="brd hld lld plan execution review"
+STAGES="brd hld lld plan execution review"     # the required chain
+ALL_STAGES="brd hld lld plan execution loadtest review"   # plus the optional load test
 TODAY=${FEATURETALE_TODAY:-$(date +%Y-%m-%d)}
 
 die()  { printf 'tracker.sh: %s\n' "$*" >&2; exit 1; }
@@ -82,19 +87,19 @@ resolve_write() {
 stage_index() {
   case "$1" in
     brd) echo 1 ;; hld) echo 2 ;; lld) echo 3 ;; plan) echo 4 ;;
-    execution) echo 5 ;; review) echo 6 ;; *) echo 0 ;;
+    execution) echo 5 ;; loadtest) echo 6 ;; review) echo 7 ;; *) echo 0 ;;
   esac
 }
 prev_stage() {
   case "$1" in
     hld) echo brd ;; lld) echo hld ;; plan) echo lld ;;
-    execution) echo plan ;; review) echo execution ;; *) echo "" ;;
+    execution) echo plan ;; loadtest) echo execution ;; review) echo execution ;; *) echo "" ;;
   esac
 }
 next_stage() {
   case "$1" in
     brd) echo hld ;; hld) echo lld ;; lld) echo plan ;; plan) echo execution ;;
-    execution) echo review ;; review) echo review ;; *) echo "" ;;
+    execution) echo review ;; loadtest) echo review ;; review) echo review ;; *) echo "" ;;
   esac
 }
 valid_statuses() {
@@ -103,6 +108,7 @@ valid_statuses() {
     hld|lld)          echo "not_started draft in_review approved changes_requested stale skipped" ;;
     execution)        echo "not_started in_progress done stale" ;;
     review)           echo "not_started in_progress approved changes_requested stale" ;;
+    loadtest)         echo "not_started in_progress approved changes_requested skipped stale" ;;
     *)                echo "" ;;
   esac
 }
@@ -111,7 +117,7 @@ in_list() { # in_list <word> <space separated list>
 }
 # The status the previous stage must have before <stage> may start.
 required_prev_status() {
-  case "$1" in review) echo done ;; *) echo approved ;; esac
+  case "$1" in review|loadtest) echo done ;; *) echo approved ;; esac
 }
 # prev_ok <have> <need>: a skipped stage satisfies a gate that needs "approved".
 prev_ok() { [ "$1" = "$2" ] || { [ "$2" = approved ] && [ "$1" = skipped ]; }; }
@@ -150,6 +156,13 @@ fm_stage_get() { # fm_stage_get <file> <stage> <key>
     }' "$1"
 }
 
+# Status of a stage; the optional loadtest line may be missing in older trackers.
+stage_status() { # stage_status <file> <stage>
+  v=$(fm_stage_get "$1" "$2" status)
+  if [ -z "$v" ] && [ "$2" = loadtest ]; then v=not_started; fi
+  printf '%s\n' "$v"
+}
+
 # ---------- front matter writers (atomic: temp file + mv) ----------
 
 replace_file() { # replace_file <file> <tmp>
@@ -167,7 +180,16 @@ fm_top_set() { # fm_top_set <file> <key> <raw-yaml-value>
   replace_file "$1" "$tmp"
 }
 
+ensure_loadtest_line() { # older trackers have no loadtest line: add it after execution
+  grep -q '^  loadtest: *[{]' "$1" && return 0
+  tmp="$1.tmp.$$"
+  awk '{ sub(/\r$/, ""); print }
+    !done && /^  execution: *[{]/ { print "  loadtest: { status: not_started, owner: \"\", approved_by: \"\", self_approved: false, date: \"\" }"; done = 1 }' "$1" > "$tmp"
+  replace_file "$1" "$tmp"
+}
+
 fm_stage_set() { # fm_stage_set <file> <stage> <key> <raw-yaml-value>
+  [ "$2" = loadtest ] && ensure_loadtest_line "$1"
   tmp="$1.tmp.$$"
   awk -v st="$2" -v k="$3" -v v="$4" '
     { sub(/\r$/, "") }
@@ -313,7 +335,7 @@ cmd_get() {
   if [ -z "$field" ]; then
     printf 'feature\t%s\n' "$(fm_top_get "$f" feature)"
     printf 'current_stage\t%s\n' "$(fm_top_get "$f" current_stage)"
-    for s in $STAGES; do printf '%s\t%s\n' "$s" "$(fm_stage_get "$f" "$s" status)"; done
+    for s in $ALL_STAGES; do printf '%s\t%s\n' "$s" "$(stage_status "$f" "$s")"; done
     printf 'tasks\t%s/%s\n' "$(fm_stage_get "$f" execution tasks_done)" "$(fm_stage_get "$f" execution tasks_total)"
     return
   fi
@@ -321,7 +343,7 @@ cmd_get() {
     *.*) st=${field%%.*}; key=${field#*.}
          [ "$(stage_index "$st")" -gt 0 ] || die "unknown stage '$st'"
          fm_stage_get "$f" "$st" "$key" ;;
-    brd|hld|lld|plan|execution|review) fm_stage_get "$f" "$field" status ;;
+    brd|hld|lld|plan|execution|loadtest|review) stage_status "$f" "$field" ;;
     *) v=$(fm_top_get "$f" "$field"); printf '%s\n' "$v" ;;
   esac
 }
@@ -340,22 +362,37 @@ cmd_set() {
       *) die "unknown option '$1'" ;;
     esac
   done
-  [ "$(stage_index "$stage")" -gt 0 ] || die "unknown stage '$stage' (one of: $STAGES)"
+  [ "$(stage_index "$stage")" -gt 0 ] || die "unknown stage '$stage' (one of: $ALL_STAGES)"
   in_list "$status" "$(valid_statuses "$stage")" || die "invalid status '$status' for $stage (one of: $(valid_statuses "$stage"))"
   f=$(resolve_write "$slug")
-  current=$(fm_stage_get "$f" "$stage" status)
+  current=$(stage_status "$f" "$stage")
 
   # Gate 1: the previous stage must be approved (execution: plan approved; review: execution done).
   prev=$(prev_stage "$stage")
   if [ -n "$prev" ] && ! in_list "$status" "not_started stale"; then
     need=$(required_prev_status "$stage")
     have=$(fm_stage_get "$f" "$prev" status)
-    # A NO-GO review moves execution back to in_progress; allow review outcomes while that happens.
-    if ! prev_ok "$have" "$need" && ! { [ "$stage" = review ] && [ "$status" = changes_requested ]; }; then
+    # A NO-GO review or load test moves execution back to in_progress, so its outcome is
+    # allowed while that happens; skipping the optional load test is allowed at any time.
+    allow=0
+    case "$stage:$status" in review:changes_requested|loadtest:changes_requested|loadtest:skipped) allow=1 ;; esac
+    if ! prev_ok "$have" "$need" && [ "$allow" = 0 ]; then
       if [ -n "$override" ]; then
         append_log "$f" "OVERRIDE set $stage=$status while $prev=$have (needs $need). Reason: $override"
       else
         gate "$stage cannot move to '$status': $prev is '$have', needs '$need'. Re-run with --override \"<reason>\" to continue anyway."
+      fi
+    fi
+  fi
+
+  # Gate 1b: review waits for a load test that was started: unfinished, found issues, or stale.
+  if [ "$stage" = review ] && in_list "$status" "in_progress approved"; then
+    lt=$(stage_status "$f" loadtest)
+    if in_list "$lt" "in_progress changes_requested stale"; then
+      if [ -n "$override" ]; then
+        append_log "$f" "OVERRIDE set review=$status while loadtest=$lt. Reason: $override"
+      else
+        gate "review cannot move to '$status': loadtest is '$lt'. Finish it (/feature-loadtest), skip it with a reason, or re-run with --override \"<reason>\"."
       fi
     fi
   fi
@@ -403,7 +440,12 @@ cmd_set() {
       append_log "$f" "execution done; all planned tasks complete"
       ;;
     changes_requested)
-      if [ "$stage" = review ]; then
+      if [ "$stage" = loadtest ]; then
+        fm_stage_set "$f" execution status in_progress
+        fm_stage_set "$f" execution date "\"$TODAY\""
+        fm_top_set "$f" current_stage execution
+        append_log "$f" "load test found issues${by:+ (by $by)}; feature back to execution"
+      elif [ "$stage" = review ]; then
         fm_stage_set "$f" execution status in_progress
         fm_stage_set "$f" execution date "\"$TODAY\""
         fm_top_set "$f" current_stage execution
@@ -463,6 +505,13 @@ cmd_task() {
       fm_top_set "$f" current_stage execution
     fi
   fi
+  if [ "$status" = in_progress ] || [ "$status" = done ]; then
+    if [ "$(stage_status "$f" loadtest)" = approved ]; then
+      fm_stage_set "$f" loadtest status stale
+      fm_stage_set "$f" loadtest date "\"$TODAY\""
+      append_log "$f" "loadtest marked stale: task $id changed code after the load test was signed off"
+    fi
+  fi
   [ "$status" = blocked ] && append_log "$f" "task $id blocked: $reason"
   printf '%s %s -> %s (%s/%s done)\n' "$slug" "$id" "$status" \
     "$(fm_stage_get "$f" execution tasks_done)" "$(fm_stage_get "$f" execution tasks_total)"
@@ -495,9 +544,9 @@ cmd_stale() {
   fi_=$(stage_index "$from"); [ "$fi_" -gt 0 ] || die "unknown stage '$from'"
   f=$(resolve_write "$slug")
   marked=""
-  for s in $STAGES; do
+  for s in $ALL_STAGES; do
     [ "$(stage_index "$s")" -gt "$fi_" ] || continue
-    st=$(fm_stage_get "$f" "$s" status)
+    st=$(stage_status "$f" "$s")
     if [ "$st" != not_started ] && [ "$st" != stale ] && [ "$st" != skipped ]; then
       fm_stage_set "$f" "$s" status stale
       fm_stage_set "$f" "$s" date "\"$TODAY\""
@@ -553,7 +602,7 @@ cmd_validate() {
   [ -n "$feature" ] || add "missing 'feature'"
   if [ "$arg" != "-" ] && [ -n "$feature" ] && [ "$feature" != "$arg" ]; then add "feature '$feature' does not match slug '$arg'"; fi
   [ -n "$feature" ] && [ "$branch" != "feature/$feature" ] && add "branch '$branch' should be 'feature/$feature'"
-  in_list "$cur" "$STAGES done" || add "invalid current_stage '$cur'"
+  in_list "$cur" "$ALL_STAGES done" || add "invalid current_stage '$cur'"
 
   for s in $STAGES; do
     st=$(fm_stage_get "$f" "$s" status)
@@ -563,6 +612,17 @@ cmd_validate() {
     if [ "$st" = skipped ] && [ -z "$(fm_stage_get "$f" "$s" approved_by)" ]; then add "stage '$s' skipped without a name (approved_by)"; fi
     if [ "$st" = skipped ] && ! grep -q "$s skipped by .*Reason: " "$f"; then add "stage '$s' skipped without a logged reason"; fi
   done
+
+  # Optional load test: valid status, named decisions, and only after execution.
+  lt=$(stage_status "$f" loadtest)
+  if ! in_list "$lt" "$(valid_statuses loadtest)"; then add "stage 'loadtest' has invalid status '$lt'"
+  else
+    if in_list "$lt" "approved skipped" && [ -z "$(fm_stage_get "$f" loadtest approved_by)" ]; then add "stage 'loadtest' is $lt without a name (approved_by)"; fi
+    if [ "$lt" = skipped ] && ! grep -q "loadtest skipped by .*Reason: " "$f"; then add "stage 'loadtest' skipped without a logged reason"; fi
+    if [ "$lt" = in_progress ] && [ "$(fm_stage_get "$f" execution status)" != done ] && ! grep -q "OVERRIDE set loadtest=" "$f"; then
+      add "stage 'loadtest' is in_progress but execution is not done (no override logged)"
+    fi
+  fi
 
   # Ordering: an active stage needs every earlier stage complete, unless an override was logged.
   for s in $STAGES; do
@@ -635,7 +695,7 @@ cmd_path() {
   valid_slug "$1"; tracker_file "$1"
 }
 
-[ $# -ge 1 ] || { sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+[ $# -ge 1 ] || { sed -n '2,37p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 cmd=$1; shift
 case "$cmd" in
   init) cmd_init "$@" ;;
@@ -649,6 +709,6 @@ case "$cmd" in
   validate) cmd_validate "$@" ;;
   red-check) cmd_red_check "$@" ;;
   path) cmd_path "$@" ;;
-  -h|--help|help) sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//' ;;
+  -h|--help|help) sed -n '2,37p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) die "unknown command '$cmd' (init get set task tasks log stale close validate red-check path)" ;;
 esac
