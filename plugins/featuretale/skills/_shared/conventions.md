@@ -22,6 +22,9 @@ the same command prefixed with `sh `.
 | `architectures/small-changes/<slug>/mini-spec.md` | `/small-change` | `feature/<slug>` |
 | `architectures/bugfixes/<id>-<slug>/bugfix.md` | `/fix-bug` | `bugfix/<id>-<slug>` |
 
+Product-level docs (`/product-planning`, `/product-design`, `/product-cto`) live outside any
+repository, in the product home on this machine; see §16.
+
 **Template override.** Before filling a skill's `template.md`, check for
 `architectures/_templates/<file>` in the product repo (for example `_templates/brd.md`,
 `_templates/hld.md`, `_templates/lld.md`, `_templates/plan.md`, `_templates/review.md`,
@@ -286,7 +289,9 @@ Claude may start any featuretale skill except `/feature-close` when a request ma
 description. If the user typed the command, skip this section. Otherwise, before the
 skill's own steps:
 
-1. **Repo check.** No `architectures/_project.md` → featuretale is not set up here. Don't
+1. **Repo check.** The product-level skills (`/product-planning`, `/product-design`,
+   `/product-cto`) skip this check: they work outside any repository (§16). For the others:
+   no `architectures/_project.md` → featuretale is not set up here. Don't
    run the skill; handle the request normally without featuretale. If the request is
    feature-, change- or bug-sized, add one line, once per session: "featuretale isn't set
    up in this repo; `/flow-setup` enables it." (`/flow-setup` itself is the exception: it
@@ -311,7 +316,10 @@ skill's own steps:
    | "Skip the HLD", "go straight to the LLD", "no design needed" | the stage the user wants next; it records the skip (§4.9) |
    | The request changes something an approved doc defines (a requirement, an API, a schema, the plan) | `/feature-change` |
    | Existing behaviour is wrong compared with what was intended or documented: error, crash, regression, stack trace | `/fix-bug` |
-   | Undecided: "what if", "how could we", "options for" | `/feature-idea` |
+   | A whole new product or startup: "I want to build an app for...", "my startup idea", "plan a product" | `/product-planning` |
+   | Splitting a planned product into use cases, features, an MVP or releases | `/product-design` |
+   | Technical feasibility, architecture or build-vs-buy for a planned product; "a CTO view" | `/product-cto` |
+   | Undecided: "what if", "how could we", "options for" (one feature of an existing product) | `/feature-idea` |
    | New or different behaviour, sized below | `/small-change` or `/feature-brd` |
 
    **Sizing a change.** `/feature-brd` if any is true: it needs a new service or data store;
@@ -536,3 +544,39 @@ row cites its evidence (`file:line`).
   don't block.
 - **Other repos.** It describes this repo only. Consumers or dependencies that live in other
   repos and can't be seen from here stay under *Open questions* until a person confirms them.
+
+## 16. Product level: before there are repositories
+
+A product is planned before it has repos, so the product-level docs live on this machine,
+in the product home (`SCRIPTS/product.sh home`; default `~/featuretale-products`), one
+folder per product:
+
+| File | Written by |
+| --- | --- |
+| `product.md` | `/product-planning`: problem, personas (P), goals (G), scope, constraints, risks, assumptions |
+| `product-design.md` | `/product-design`: use cases (UC), journeys, features (F), slices, services |
+| `cto-review.md` | `/product-cto`: challenges (T), architecture direction, build vs buy, NFRs, spikes (SP) |
+| `features/F<n>-<slug>.md` | `/product-design` on approval: one seed per ready feature |
+| `log.md` | `product.sh` only: every status change |
+
+1. **Order.** `/product-planning` → `/product-design` (draft) → `/product-cto` →
+   `/product-design` (final, seeds) → `/feature-brd <seed>` in the target repo.
+   `product.sh set` enforces it: the design needs an approved product.md; approving the
+   design needs a done (or skipped, with a reason) CTO review and a passing check.
+   Reopening an approved doc marks the one built on it stale.
+2. **Statuses change only through `product.sh set`,** never by editing front matter. A
+   person approves (`--by`), never the agent (§7 applies, with `product.sh` in place of
+   `tracker.sh`).
+3. **Traceability.** IDs are stable and never reused. Every use case names a persona and a
+   goal; every feature names a use case and a slice; no feature depends on one in a later
+   slice. `product.sh check <product>` verifies it and must pass before approval.
+4. **Evidence.** Every claim is tagged founder (or cto), research (with a link) or
+   assumption. Market sizes, prices, vendor limits and regulations are never stated from
+   memory.
+5. **Seeds connect the levels.** `/feature-brd` given a seed path reads the seed and the
+   product docs, asks only what they leave open, and records the link both ways:
+   `product: <product>/<F-id>` in the BRD front matter and
+   `product.sh seed <product> <F-id> brd --repo <repo> --feature <slug>`.
+   `/feature-close` sets the seed to `done`.
+6. **Backups.** The product home is not a repository. Suggest a synced or backed-up
+   folder, or `git init` in it, the first time.

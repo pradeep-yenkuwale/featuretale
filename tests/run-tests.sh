@@ -509,6 +509,97 @@ hook_json src/calc.py "Sums the order lines" | HK >/dev/null 2>&1; expect_eq "0"
 rm -rf architectures
 printf '{"tool_input":{"file_path":"%s/nowhere.ts"}}' "$WORK" | HK >/dev/null 2>&1; expect_eq "0" "$?" "hook: a file outside a repository is ignored"
 
+echo "product.sh"
+PR() { FEATURETALE_PRODUCT_HOME="$WORK/products" sh "$S/product.sh" "$@"; }
+cd "$WORK" || exit 1
+expect_rc 64 "product: a slug that is not kebab-case is refused" PR init "Clinic Booking"
+PR init clinic-booking >/dev/null
+PD="$WORK/products/clinic-booking"
+[ -d "$PD/features" ] && ok "product: init creates the product folder" || bad "product: init creates the product folder"
+expect_rc 2 "product: an unknown product is MISSING" PR status no-such-product
+cat > "$PD/product.md" <<'MD'
+---
+product: clinic-booking
+status: draft
+---
+## 3. Target users
+| ID | Persona / segment | Role | Context and need | How they cope today | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| P1 | Receptionist | user | books by phone | paper diary | founder |
+| P2 | Patient | user | wants to rebook | calls | founder |
+## 4. Jobs to be done
+| Persona | When... | I want to... | So that... |
+| --- | --- | --- | --- |
+| P1 | a patient calls | see free slots | the call is short |
+## 8. Goals and success metrics
+| ID | Goal | Metric | Target and timeframe | Evidence |
+| --- | --- | --- | --- | --- |
+| G1 | Faster booking | median booking time | < 60 s | assumption |
+| G2 | Fewer no-shows | no-show rate | -30% | founder |
+MD
+cat > "$PD/product-design.md" <<'MD'
+---
+product: clinic-booking
+status: draft
+---
+## 2. Use cases
+| ID | Use case | Persona | Goals | Priority | Notes |
+| --- | --- | --- | --- | --- | --- |
+| UC1 | Receptionist books a patient | P1 | G1 | must | |
+| UC2 | Patient gets a reminder | P2 | G2 | must | |
+## 5. Features
+| ID | Feature | Epic | Use cases | Slice | Depends on | Service / repo | Size | Ready |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| F1 | Slot search | Scheduling | UC1 | MVP | - | booking | M | yes |
+| F2 | Reminders | Messaging | UC2 | MVP | F1 | notify | S | yes |
+MD
+expect_rc 3 "product: the design can't move before product.md is approved" PR set clinic-booking design in_review
+expect_rc 3 "product: approving needs --by (a person approves)" PR set clinic-booking product approved
+expect_rc 0 "product: product.md approved by a person" PR set clinic-booking product approved --by "Asha"
+grep -q '^approved_by: Asha' "$PD/product.md" && ok "product: approver recorded in the front matter" || bad "product: approver recorded in the front matter"
+grep -q 'product: draft -> approved by Asha' "$PD/log.md" && ok "product: status change logged" || bad "product: status change logged" "$(cat "$PD/log.md")"
+expect_rc 0 "product: check passes when everything traces" PR check clinic-booking
+PR set clinic-booking design in_review >/dev/null
+expect_rc 3 "product: design approval refused without a CTO review" PR set clinic-booking design approved --by Asha
+printf -- '---\nstatus: draft\n---\n# CTO review\n' > "$PD/cto-review.md"
+expect_rc 3 "product: skipping the CTO review needs a reason" PR set clinic-booking cto skipped
+PR set clinic-booking cto done --by "Ravi" >/dev/null
+expect_eq "/product-design clinic-booking (fold in the CTO review and approve)" "$(PR status clinic-booking | sed -n 's/^next=//p')" "product: status names the next step"
+# A gap: an unlinked feature, an unknown use case, a later dependency, an orphan goal.
+cat >> "$PD/product-design.md" <<'MD'
+| F3 | Analytics | Insights | | R2 | - | - | M | no |
+| F4 | Waitlist | Scheduling | UC9 | MVP | F5 | booking | M | no |
+| F5 | Payments | Billing | UC1 | R2 | - | billing | L | no |
+MD
+sed -i 's/| G2 | Fewer no-shows | no-show rate | -30% | founder |/| G2 | Fewer no-shows | no-show rate | -30% | founder |\n| G3 | Revenue | MRR | $5k | guess |/' "$PD/product.md"
+CK=$(PR check clinic-booking); rc=$?
+expect_eq "1" "$rc" "product: check FAILs on traceability gaps"
+printf '%s\n' "$CK" | grep -q "^unlinked	F3	" && ok "product: feature with no use case" || bad "product: feature with no use case" "$CK"
+printf '%s\n' "$CK" | grep -q "^unknown	F4	use case UC9" && ok "product: unknown use case" || bad "product: unknown use case" "$CK"
+printf '%s\n' "$CK" | grep -q "^order	F4	is in MVP but depends on F5 in R2" && ok "product: MVP feature depending on a later slice" || bad "product: MVP feature depending on a later slice" "$CK"
+printf '%s\n' "$CK" | grep -q "^uncovered	G3	" && ok "product: goal with no use case" || bad "product: goal with no use case" "$CK"
+printf '%s\n' "$CK" | grep -q "^evidence	G3	" && ok "product: goal evidence must be founder, research or assumption" || bad "product: goal evidence must be founder, research or assumption" "$CK"
+printf '%s\n' "$CK" | grep -q "P1" && bad "product: the Jobs table (persona column) is not read as persona rows" "$CK" || ok "product: the Jobs table (persona column) is not read as persona rows"
+expect_rc 3 "product: design approval refused while the check fails" PR set clinic-booking design approved --by Asha
+sed -i '/^| F3 \|^| F4 \|^| F5 \|^| G3 /d' "$PD/product-design.md" "$PD/product.md"
+expect_rc 0 "product: design approved once CTO is done and the check passes" PR set clinic-booking design approved --by Asha
+CK=$(PR check clinic-booking); rc=$?
+printf '%s\n' "$CK" | grep -q "^seed	F1	" && ok "product: an approved design flags ready features with no seed" || bad "product: an approved design flags ready features with no seed" "$CK"
+printf -- '---\nid: F1\nstatus: ready\n---\n' > "$PD/features/F1-slot-search.md"
+printf -- '---\nid: F2\nstatus: ready\n---\n' > "$PD/features/F2-reminders.md"
+expect_rc 0 "product: check passes once every ready feature has a seed" PR check clinic-booking
+PR seed clinic-booking F1 brd --repo booking-service --feature slot-search >/dev/null
+grep -q '^repo: booking-service' "$PD/features/F1-slot-search.md" && grep -q '^status: brd' "$PD/features/F1-slot-search.md" && ok "product: seed records its repo and status" || bad "product: seed records its repo and status" "$(cat "$PD/features/F1-slot-search.md")"
+PR set clinic-booking design in_review >/dev/null
+expect_eq "stale" "$(sed -n 's/^status: //p' "$PD/cto-review.md")" "product: reopening the approved design marks the CTO review stale"
+PR set clinic-booking cto done --by Ravi >/dev/null
+PR set clinic-booking design approved --by Asha >/dev/null
+PR set clinic-booking product in_review >/dev/null
+expect_eq "stale" "$(sed -n 's/^status: //p' "$PD/product-design.md")" "product: reopening product.md marks the approved design stale"
+expect_eq "stale" "$(sed -n 's/^status: //p' "$PD/cto-review.md")" "product: ...and its CTO review"
+PR set clinic-booking product approved --by Asha >/dev/null
+PR list | grep -q "^clinic-booking	product=approved	design=stale	cto=stale	seeds=2" && ok "product: list shows every doc status" || bad "product: list shows every doc status" "$(PR list)"
+
 echo "load-check.sh"
 LC() { sh "$S/load-check.sh" "$@"; }
 new_repo "$WORK/loadrepo" ""

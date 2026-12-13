@@ -123,6 +123,14 @@ In your product repo:
 /feature-hld  →  /feature-lld  →  /feature-plan  →  /feature-build  →  /feature-review
 ```
 
+Starting a whole product, before any repo exists? Plan it first, on your machine:
+
+```
+/product-planning                 # interview the founder → product.md (problem, users, goals)
+/product-design   →  /product-cto  →  /product-design   # use cases, features, MVP; CTO review; seeds
+/feature-brd ~/featuretale-products/<product>/features/F1-<slug>.md   # in the target repo
+```
+
 Lost track? `/feature-continue` picks up exactly where you stopped (even mid-task, in a new
 session), and `/feature-status` shows every feature, its stage, tasks and what to run next.
 
@@ -132,6 +140,9 @@ Full names are `/featuretale:<skill>`; the short form works when no other plugin
 
 | When | Skill | Writes |
 | --- | --- | --- |
+| Product, before repos | `/product-planning` | `product.md`: problem, personas, goals, scope, risks, assumptions (in the product home on your machine) |
+| Product, before repos | `/product-design` | `product-design.md`: use cases, features, MVP and release slices; on approval one seed per feature |
+| Product, before repos | `/product-cto` | `cto-review.md`: technical challenges, architecture direction, build vs buy, NFRs, spikes |
 | Once per repo | `/flow-setup` | `architectures/_project.md`, `architectures/_service.md` |
 | Optional | `/feature-idea` | `_ideas/<slug>/idea.md` |
 | 1 | `/feature-brd` | `brd.md`, `tracker.md`, branch `feature/<slug>` |
@@ -157,6 +168,7 @@ request to the right skill, then asks before starting it:
 | "Add an endpoint so admins can deactivate users" | `/small-change` |
 | "We need team workspaces with roles and billing" | `/feature-brd` |
 | "Checkout returns a 500 when the cart is empty" | `/fix-bug` |
+| "I want to build an app that helps clinics manage bookings" | `/product-planning` |
 | "What if users could schedule posts?" | `/feature-idea` |
 | "How many users can the status endpoint handle?" | `/feature-loadtest` |
 | "Where are we on payments?" | `/feature-status` (runs straight away; read-only) |

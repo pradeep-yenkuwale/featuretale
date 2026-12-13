@@ -77,6 +77,9 @@ rules: conventions §12.
 
 | Step | Skill | Writes |
 | --- | --- | --- |
+| Product: plan | `/product-planning [idea]` | `<product home>/<product>/product.md` (outside any repo) |
+| Product: design | `/product-design [product]` | `product-design.md` (use cases, features, slices); on approval `features/F<n>-<slug>.md` seeds |
+| Product: CTO review | `/product-cto [product]` | `cto-review.md` (challenges, architecture direction, build vs buy, NFRs, spikes) |
 | 0 Repo setup | `/flow-setup` | `architectures/_project.md`, `architectures/_service.md` |
 | Optional, before stage 1 | `/feature-idea [idea]` | `architectures/_ideas/<slug>/idea.md` |
 | 1 Business requirements | `/feature-brd [name]` | `brd.md`, `tracker.md`, branch `feature/<slug>` (moves `idea.md` in) |
@@ -167,6 +170,7 @@ All in `scripts/`, POSIX sh + awk, no other dependencies (macOS, Linux, Git Bash
 | `load-check.sh` | `host` (target allowed?), `run` (runs `cmd_loadtest` safely, samples `cmd_load_monitor`), `analyze` (k6 / JMeter / vegeta / generic CSV → load curve, knee, saturation, recovery, drift, targets) |
 | `code-check.sh` | `complexity` (no function over `complexity_max`), `deps` (no new circular dependencies) and `comments` (added comments that break the comment rules) on changed files, or `comments --file <path>` on one file |
 | `comment-hook.sh` | edit hook (`hooks/hooks.json`): after each Edit or Write, checks the comments that edit added and sends rule breaks back to Claude to fix. Off with `comment_hook: off` or `FEATURETALE_COMMENT_HOOK=off` |
+| `product.sh` | product level, outside repos: `home`, `init`, `list`, `status`, `path`, `set` (gated statuses for product, design, cto), `check` (personas and goals → use cases → features, slices, dependencies, evidence), `seed`, `log` |
 | `profile-check.sh` | profile drift: version, missing keys, placeholders, stale commands |
 
 Every gate reports **PASS**, **FAIL** or **NOT-EVALUATED** with a reason. A check that has

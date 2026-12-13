@@ -22,6 +22,7 @@ allowed-tools:
   - Bash(${CLAUDE_PLUGIN_ROOT}/scripts/check-branch.sh *)
   - Bash(${CLAUDE_PLUGIN_ROOT}/scripts/git-host.sh *)
   - Bash(${CLAUDE_PLUGIN_ROOT}/scripts/profile-check.sh *)
+  - Bash(${CLAUDE_PLUGIN_ROOT}/scripts/product.sh *)
   - Bash(sh ${CLAUDE_PLUGIN_ROOT}/scripts/*)
 ---
 
@@ -41,6 +42,11 @@ allowed-tools:
    what is already written down.
 4. List `architectures/_ideas/*/idea.md` (written by `/feature-idea`). Ideas with
    `status: ready` are candidates for the slug in §2.
+5. **Product seed.** If `$ARGUMENTS` is a path to a feature seed (`.../features/F<n>-<slug>.md`
+   written by `/product-design`), or the user names a planned product feature, read the seed,
+   then `product.md`, `product-design.md` and `cto-review.md` in the same product folder
+   (`product.sh path <product>`). Check that the seed's `target` is this repo; if not, say
+   which repo it belongs to and ask. Use the seed's title for the slug in §2.
 
 ## 2. Slug and branch
 
@@ -67,6 +73,12 @@ allowed-tools:
    commit it with the BRD in §6.
 
 ## 3. Interview
+
+If there is a product seed, treat it like an approved source: the problem, personas, use
+cases and goal metrics come from it and the product docs (cite them as "from product.md
+G1"), the scope and edge cases are the starting point, and the CTO notes go to the
+constraints. Turn the use-case journeys into user stories and acceptance criteria and ask
+only what the seed leaves open. Put `product: <product>/<F-id>` in the BRD front matter.
 
 If there is an `idea.md`, read it first and treat what it covers as answered: Problem,
 Users, Success signals (as KPI candidates, still needing targets), Chosen direction and
@@ -104,4 +116,5 @@ accept / reject / later; fold accepted ones into the BRD.
    is the author), then `tracker.sh validate <slug>`, then commit `brd.md` + `tracker.md`
    (and the moved `idea.md`, if any):
    `docs(<slug>): brd approved`. Never push.
+   From a product seed: also `product.sh seed <product> <F-id> brd --repo <repo name> --feature <slug>`.
 4. Next: **`/feature-hld <slug>`**, owned by the tech lead or architect.

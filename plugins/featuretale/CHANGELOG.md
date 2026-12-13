@@ -5,6 +5,29 @@ MAJOR for breaking changes to the tracker format, file layout or skill names; MI
 skills or stages; PATCH for prompt and script fixes. Teams can pin a version and upgrade on
 purpose.
 
+## [0.5.0] - 2026-12-13
+
+### Added
+- Product level, before any repository exists (conventions §16). Docs live in a product
+  home on this machine (`~/featuretale-products/<product>/` by default).
+  - `/product-planning`: listens to the founder's idea, interviews in rounds, writes
+    `product.md` (problem and evidence, personas, jobs to be done, alternatives, value,
+    business model, measurable goals, v1 scope, constraints, risks, assumptions). Every
+    claim is tagged founder, research (with a link) or assumption.
+  - `/product-design`: use cases and journeys per persona, epics and features, MVP and
+    release slices, product-wide needs; after the CTO review, folds in the findings, gets
+    approval and writes one feature seed per ready feature.
+  - `/product-cto`: the CTO's challenge pass on the design: technical challenges per
+    feature, architecture direction, build vs buy, non-functional requirements, spikes,
+    effort and risk, decisions for the founder. Never edits the design.
+  - `scripts/product.sh`: product home, gated statuses (design needs an approved product;
+    approval needs the CTO review and a passing check; reopening marks later docs stale),
+    traceability check (persona and goal → use case → feature, slices, dependencies,
+    evidence tags), seed status, log.
+- `/feature-brd` starts from a feature seed and links back to it; `/feature-close` marks the
+  seed done.
+- Routing (§12) for product-level requests.
+
 ## [0.4.4] - 2026-12-13
 
 ### Added

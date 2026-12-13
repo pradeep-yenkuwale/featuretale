@@ -24,6 +24,7 @@ allowed-tools:
   - Bash(${CLAUDE_PLUGIN_ROOT}/scripts/find-features.sh *)
   - Bash(${CLAUDE_PLUGIN_ROOT}/scripts/git-host.sh *)
   - Bash(${CLAUDE_PLUGIN_ROOT}/scripts/profile-check.sh *)
+  - Bash(${CLAUDE_PLUGIN_ROOT}/scripts/product.sh *)
   - Bash(sh ${CLAUDE_PLUGIN_ROOT}/scripts/*)
 ---
 
@@ -61,6 +62,9 @@ allowed-tools:
    propose it with its evidence and apply on yes.
 4. `tracker.sh close <slug> --by "<name>"` → `current_stage: done`, then
    `tracker.sh validate <slug>`.
+   If the BRD has `product: <product>/<F-id>` (a feature planned with `/product-design`):
+   `product.sh seed <product> <F-id> done`, and name the next seeds in that product that
+   depended on it.
 5. Commit on the base branch only if the user agrees (`docs(<slug>): close feature`).
    Otherwise suggest a small branch/MR for these docs. Never push.
 
