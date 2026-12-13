@@ -1,6 +1,6 @@
 ---
 # featuretale project profile. Scripts read the keys in this front matter; keep one key per line.
-featuretale_version: 0.4.3
+featuretale_version: 0.4.4
 updated: {{date}}
 base_branch: main
 git_host: {{github|gitlab}}
@@ -12,6 +12,9 @@ commit_convention: "feat(<slug>): <task-id> <title>"
 #   suggest  name the matching command and wait
 #   off      only when the user types the command
 auto_invoke: confirm
+# After each edit Claude makes, check the comments it added against the comment rules
+# (conventions §13) and send rule breaks back to fix at once: on (default) | off
+comment_hook: on
 # Commands. Leave a value empty ("") if the repo has no such command; never guess.
 # <path> and <files> are placeholders the skills substitute; never run them literally.
 cmd_install: "{{e.g. npm ci}}"

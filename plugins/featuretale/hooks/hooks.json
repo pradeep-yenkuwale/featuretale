@@ -1,0 +1,17 @@
+{
+  "description": "featuretale: check the comments each edit adds against the comment rules",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|MultiEdit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/comment-hook.sh\"",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}

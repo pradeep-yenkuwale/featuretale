@@ -13,7 +13,7 @@
 #   code-check.sh deps [--base <branch>] [--worktree]
 #       Runs cmd_dep_check (circular dependencies). A non-zero exit is FAIL when the output
 #       names a changed file, else NOT-EVALUATED (cycles only in files this branch didn't touch).
-#   code-check.sh comments [--base <branch>] [--worktree]
+#   code-check.sh comments [--base <branch>] [--worktree] [--file <path>]
 #       Lists comments this branch added that break the comment rules (conventions §13):
 #       entry (on a single enum member, map/object entry or list item), long (over 3 lines),
 #       history (change history: "added for", "updated", task ids, dates), comparison
@@ -23,6 +23,8 @@
 #       in the tracker log. FAIL lists them; PASS when there are none.
 #   --base      base branch (default: base_branch in _project.md, else main)
 #   --worktree  include uncommitted and untracked changes
+#   --file      comments only: check one file's uncommitted lines against HEAD (all lines
+#               if untracked); used by the edit hook (comment-hook.sh)
 #
 # Output: key=value lines (result, check, reason, files), then "---" and the command's
 # output lines that name a changed file (all output if none do).
@@ -53,18 +55,20 @@ profile_get() {
 check=${1:-}
 case "$check" in
   complexity|deps|comments) shift ;;
-  -h|--help|"") sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//'; [ -n "$check" ] && exit 0; exit 64 ;;
+  -h|--help|"") sed -n '2,31p' "$0" | sed 's/^# \{0,1\}//'; [ -n "$check" ] && exit 0; exit 64 ;;
   *) die "unknown check '$check' (complexity, deps, comments)" ;;
 esac
 
-base=""; worktree=0
+base=""; worktree=0; one=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --base) [ $# -ge 2 ] || die "--base needs a branch"; base=$2; shift 2 ;;
     --worktree) worktree=1; shift ;;
+    --file) [ $# -ge 2 ] || die "--file needs a path"; one=$2; shift 2 ;;
     *) die "unknown option '$1'" ;;
   esac
 done
+[ -z "$one" ] || [ "$check" = comments ] || die "--file works with the comments check only"
 [ -n "$base" ] || base=$(profile_get base_branch)
 [ -n "$base" ] || base=main
 
@@ -136,6 +140,26 @@ report() { # report <result> <reason> <files> <output>
   [ -n "$4" ] && printf '%s\n' "$4"
   case "$1" in PASS) exit 0 ;; FAIL) exit 1 ;; *) exit 2 ;; esac
 }
+
+# One file against HEAD (the edit hook): no base branch needed.
+if [ -n "$one" ]; then
+  one=$(printf '%s' "$one" | tr '\\' '/')
+  case "$one" in
+    /*|[A-Za-z]:/*) rel=$(cd "$(dirname -- "$one")" 2>/dev/null && git rev-parse --show-prefix 2>/dev/null)$(basename -- "$one") ;;
+    *) rel=$one ;;
+  esac
+  [ -f "$ROOT/$rel" ] || report NOT-EVALUATED "no such file in this repository: $one" "" ""
+  if ! git ls-files --error-unmatch -- "$rel" >/dev/null 2>&1; then
+    added="all"
+  else
+    added=$(git diff -U0 HEAD -- "$rel" 2>/dev/null | added_lines)
+  fi
+  [ -n "$added" ] || report PASS "no uncommitted lines" "$rel" ""
+  hits=$(comment_findings "$rel" "$added" < "$ROOT/$rel")
+  [ -z "$hits" ] && report PASS "no added comment breaks the comment rules" "$rel" ""
+  n=$(printf '%s\n' "$hits" | awk 'END { print NR }')
+  report FAIL "$n added comment(s) to fix or justify (conventions §13)" "$rel" "$hits"
+fi
 
 if [ "$check" != comments ]; then
   if [ "$check" = complexity ]; then key=cmd_complexity; else key=cmd_dep_check; fi

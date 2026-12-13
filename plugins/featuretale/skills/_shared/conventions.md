@@ -473,6 +473,10 @@ file names keep whatever convention the existing schema, API or folder already u
   break these rules (entry, long, history, comparison, naming, appended). Each item is
   fixed, or kept with a one-line reason in the tracker log
   (`tracker.sh log <slug> "comment kept: <file:line> (<why>)"`).
+- **Checked at every edit.** The plugin's edit hook (`SCRIPTS/comment-hook.sh`) runs the
+  same check on each file Claude edits, in any git repository, and sends rule breaks
+  straight back. Fix them before moving on; if one must stay, tell the user why. Turn it
+  off with `comment_hook: off` in `_project.md` or `FEATURETALE_COMMENT_HOOK=off`.
 
 **Design patterns: only when the problem has the shape.** Follow the patterns the repo
 already uses (recorded in `_project.md`). Introduce a new one (adapter for an external

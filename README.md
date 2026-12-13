@@ -89,7 +89,8 @@ and trivial edits never trigger a flow, so it stays out of the way for small thi
   complexity limit (e.g. 5) is split into small reusable functions. Both are checked by script.
   Names say what each thing is for (*first name*, not *name1*, in your language's casing), and comments explain why a
   block exists in 1–3 lines, with no change history; existing comments are edited, not
-  appended to.
+  appended to. An edit hook checks the comments every edit adds, even on plain prompts,
+  and sends rule breaks straight back to Claude to fix.
 - **Behaviour under load.** An optional load test shows how latency, throughput and errors
   change as load rises, where the system slows down and stops scaling, what runs out
   first, and whether it recovers. It runs only against safe targets, never production or

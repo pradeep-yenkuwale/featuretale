@@ -491,6 +491,23 @@ printf '// Validates a refund before it reaches the payment provider.\nexport co
 CM=$(CC comments --worktree)
 printf '%s\n' "$CM" | grep -q "^src/calc.py:2-5	long,history" && ok "comments: Python # comment over 3 lines with history (worktree)" || bad "comments: Python # comment over 3 lines with history (worktree)" "$CM"
 printf '%s\n' "$CM" | grep -q "^src/new.ts:" && bad "comments: a good comment in a new untracked file passes" || ok "comments: a good comment in a new untracked file passes"
+CM=$(CC comments --file src/calc.py); rc=$?
+expect_eq "1" "$rc" "comments --file: one file against HEAD, no base branch"
+printf '%s\n' "$CM" | grep -q "^src/calc.py:2-5	long,history" && ok "comments --file: lists that file's findings" || bad "comments --file: lists that file's findings" "$CM"
+expect_rc 0 "comments --file: a clean untracked file is PASS" CC comments --file src/new.ts
+
+echo "comment-hook.sh"
+HK() { sh "$S/comment-hook.sh"; }
+hook_json() { printf '{"tool_name":"Edit","tool_input":{"file_path":"%s","old_string":"x","new_string":"%s"}}' "$(pwd)/$1" "$2"; }
+HO=$(hook_json src/calc.py '    # Sums the order lines before tax.\\n    return sum(items)' | HK 2>&1); rc=$?
+expect_eq "2" "$rc" "hook: a rule-breaking comment in this edit is sent back (exit 2)"
+printf '%s\n' "$HO" | grep -q "src/calc.py:2-5  \[long,history\]" && ok "hook: names the file, lines and rule" || bad "hook: names the file, lines and rule" "$HO"
+hook_json src/calc.py "return sum(items)" | HK >/dev/null 2>&1; expect_eq "0" "$?" "hook: findings not in this edit stay quiet"
+hook_json src/calc.py "Sums the order lines" | FEATURETALE_COMMENT_HOOK=off HK >/dev/null 2>&1; expect_eq "0" "$?" "hook: FEATURETALE_COMMENT_HOOK=off turns it off"
+mkdir -p architectures && printf -- '---\ncomment_hook: off\n---\n' > architectures/_project.md
+hook_json src/calc.py "Sums the order lines" | HK >/dev/null 2>&1; expect_eq "0" "$?" "hook: comment_hook: off in the profile turns it off"
+rm -rf architectures
+printf '{"tool_input":{"file_path":"%s/nowhere.ts"}}' "$WORK" | HK >/dev/null 2>&1; expect_eq "0" "$?" "hook: a file outside a repository is ignored"
 
 echo "load-check.sh"
 LC() { sh "$S/load-check.sh" "$@"; }

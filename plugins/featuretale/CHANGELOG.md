@@ -5,6 +5,17 @@ MAJOR for breaking changes to the tracker format, file layout or skill names; MI
 skills or stages; PATCH for prompt and script fixes. Teams can pin a version and upgrade on
 purpose.
 
+## [0.4.4] - 2026-12-13
+
+### Added
+- Edit hook (`hooks/hooks.json`, `scripts/comment-hook.sh`): after every Edit, MultiEdit or
+  Write, the comments that edit added are checked against the comment rules, and rule
+  breaks go straight back to Claude to fix. It works on plain prompts too, in any git
+  repository, not only inside featuretale skills. Turn it off with `comment_hook: off` in
+  `_project.md` or `FEATURETALE_COMMENT_HOOK=off`.
+- `code-check.sh comments --file <path>`: one file's uncommitted lines against HEAD.
+- `comment_hook` profile key (checked by `profile-check.sh`).
+
 ## [0.4.3] - 2026-12-11
 
 Comments that follow the rules: a mechanical check, clearer rules, and the rules where code is written.

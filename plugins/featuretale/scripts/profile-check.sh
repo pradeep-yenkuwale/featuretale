@@ -65,6 +65,13 @@ case "$ai" in
   *) warn "auto_invoke '$ai' is not one of confirm, suggest, off" ;;
 esac
 
+# 3b2. valid comment_hook
+ch=$(get comment_hook)
+case "$ch" in
+  ""|on|off) ;;
+  *) warn "comment_hook '$ch' is not one of on, off" ;;
+esac
+
 # 3c. complexity_max is a number
 cm=$(get complexity_max)
 case "$cm" in
