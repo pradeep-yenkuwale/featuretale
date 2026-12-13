@@ -16,7 +16,7 @@ updated: {{date}}
 
 > A starting point for `/feature-brd`, not a BRD. The BRD's owner turns it into stories and
 > acceptance criteria in the target repo. Source docs: `../product.md`,
-> `../product-design.md`, `../cto-review.md`.
+> `../product-design.md`, `../cto-review.md`, `../ux-design.md`.
 
 ## Why
 
@@ -39,6 +39,10 @@ updated: {{date}}
 ## Technical notes (from the CTO review)
 
 - {{challenges, spikes, build-vs-buy decisions, non-functional needs for this feature}}
+
+## UX notes (from the product UX review)
+
+- {{screens it uses (SC-n in ../ux-design.md), journey steps, states, design-system parts; /feature-ux starts from these}}
 
 ## Open questions
 

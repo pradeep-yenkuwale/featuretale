@@ -17,6 +17,7 @@ the same command prefixed with `sh `.
 | `architectures/_templates/<name>.md` | the team (optional) | base branch |
 | `architectures/_ideas/<slug>/idea.md` | `/feature-idea` (optional) | current branch; `/feature-brd` moves it to `<slug>/idea.md` |
 | `architectures/<slug>/brd.md, hld.md, lld.md, plan.md, review.md` | stage skills | `feature/<slug>` until merge |
+| `architectures/<slug>/ux.md`, `architectures/<slug>/ux/*.html` | `/feature-ux` (features with UI) | `feature/<slug>` until merge |
 | `architectures/<slug>/tracker.md` | `tracker.sh` only | `feature/<slug>` until merge |
 | `architectures/<slug>/loadtest.md`, `loadtests/<slug>/` | `/feature-loadtest` (optional) | `feature/<slug>`; raw results in `loadtests/<slug>/results/` are not committed |
 | `architectures/small-changes/<slug>/mini-spec.md` | `/small-change` | `feature/<slug>` |
@@ -28,7 +29,7 @@ repository, in the product home on this machine; see §16.
 **Template override.** Before filling a skill's `template.md`, check for
 `architectures/_templates/<file>` in the product repo (for example `_templates/brd.md`,
 `_templates/hld.md`, `_templates/lld.md`, `_templates/plan.md`, `_templates/review.md`,
-`_templates/mini-spec.md`, `_templates/bugfix.md`, `_templates/idea.md`, `_templates/loadtest.md`, `_templates/_service.md`). If it exists, use it instead of the
+`_templates/mini-spec.md`, `_templates/bugfix.md`, `_templates/idea.md`, `_templates/loadtest.md`, `_templates/ux.md`, `_templates/_service.md`). If it exists, use it instead of the
 plugin template. Keep the featuretale-required sections (Assumptions, Open questions,
 AI suggestions) even if the team template leaves them out.
 
@@ -62,6 +63,10 @@ AI suggestions) even if the team template leaves them out.
 - Stage statuses: `not_started → draft → in_review → approved`, plus `changes_requested`
   and `stale`. Execution: `not_started → in_progress → done`. Review: `in_progress`, then
   `approved` (GO) or `changes_requested` (NO-GO).
+- `ux` stage, between brd and hld: required when the feature has UI. Statuses as other
+  stages, plus `not_needed` (no UI: needs a name and a reason, counts as approved). HLD
+  can't start until it is `approved` or `not_needed`. Older trackers without the line read
+  it as `not_needed`; tracker.sh adds the line when it is first set.
 - Optional `loadtest` stage, between execution and review: `not_started` (default, fine to
   leave), `in_progress`, `approved` (behaviour signed off by a person), `changes_requested`
   (fix tasks; execution goes back to `in_progress`), `skipped` (with name and reason),
@@ -81,7 +86,8 @@ AI suggestions) even if the team template leaves them out.
    NOT-EVALUATED (§11).
    Then read `architectures/_service.md` if it exists (§15). Missing → say once that
    `/flow-setup --refresh` creates it, and continue by reading the code.
-2. **Previous stage.** A stage starts only when the stage before it is `approved`
+2. **Previous stage.** A stage starts only when the stage before it is `approved` (the HLD
+   needs `ux` approved or `not_needed`)
    (execution needs plan `approved`; review needs execution `done`; the optional load test
    needs execution `done`). Check with
    `tracker.sh get <slug>`. If it is not, say exactly what is missing and stop.
@@ -100,7 +106,7 @@ AI suggestions) even if the team template leaves them out.
    run `SCRIPTS/check-branch.sh --git-state`. If a merge, rebase, cherry-pick, revert or
    bisect is in progress, or files are unmerged, stop and tell the user to finish or abort
    it. Never write on top of it.
-8. **Resuming a draft.** If a stage doc (`brd.md`, `hld.md`, `lld.md`, `plan.md`,
+8. **Resuming a draft.** If a stage doc (`brd.md`, `ux.md` and its mockups, `hld.md`, `lld.md`, `plan.md`,
    `review.md`, `mini-spec.md`, `bugfix.md`) already exists, committed or not, it is the
    starting point: show what it already covers and continue from it. Never regenerate it
    from scratch or overwrite uncommitted edits without an explicit yes.
@@ -316,6 +322,8 @@ skill's own steps:
    | "Skip the HLD", "go straight to the LLD", "no design needed" | the stage the user wants next; it records the skip (§4.9) |
    | The request changes something an approved doc defines (a requirement, an API, a schema, the plan) | `/feature-change` |
    | Existing behaviour is wrong compared with what was intended or documented: error, crash, regression, stack trace | `/fix-bug` |
+   | Screens, UI, UX, wireframes, mockups or flows for a feature whose BRD is approved | `/feature-ux` |
+   | The UX, navigation, key screens or design system of a planned product | `/product-ux` |
    | A whole new product or startup: "I want to build an app for...", "my startup idea", "plan a product" | `/product-planning` |
    | Splitting a planned product into use cases, features, an MVP or releases | `/product-design` |
    | Technical feasibility, architecture or build-vs-buy for a planned product; "a CTO view" | `/product-cto` |
@@ -556,13 +564,15 @@ folder per product:
 | `product.md` | `/product-planning`: problem, personas (P), goals (G), scope, constraints, risks, assumptions |
 | `product-design.md` | `/product-design`: use cases (UC), journeys, features (F), slices, services |
 | `cto-review.md` | `/product-cto`: challenges (T), architecture direction, build vs buy, NFRs, spikes (SP) |
+| `ux-design.md`, `ux/*.html` | `/product-ux`: principles, navigation, key screens (SC), journeys, design-system foundation |
 | `features/F<n>-<slug>.md` | `/product-design` on approval: one seed per ready feature |
 | `log.md` | `product.sh` only: every status change |
 
-1. **Order.** `/product-planning` → `/product-design` (draft) → `/product-cto` →
-   `/product-design` (final, seeds) → `/feature-brd <seed>` in the target repo.
-   `product.sh set` enforces it: the design needs an approved product.md; approving the
-   design needs a done (or skipped, with a reason) CTO review and a passing check.
+1. **Order.** `/product-planning` → `/product-design` (draft) → `/product-cto` and
+   `/product-ux` (either order) → `/product-design` (final, seeds) → `/feature-brd <seed>`
+   in the target repo. `product.sh set` enforces it: the design needs an approved
+   product.md; approving the design needs done (or skipped, with a reason) CTO and UX
+   reviews and a passing check.
    Reopening an approved doc marks the one built on it stale.
 2. **Statuses change only through `product.sh set`,** never by editing front matter. A
    person approves (`--by`), never the agent (§7 applies, with `product.sh` in place of
@@ -580,3 +590,28 @@ folder per product:
    `/feature-close` sets the seed to `done`.
 6. **Backups.** The product home is not a repository. Suggest a synced or backed-up
    folder, or `git init` in it, the first time.
+
+## 17. UX: screens, states and mockups
+
+Features with UI get a UX spec before the HLD (`/feature-ux`); products get one before the
+design is approved (`/product-ux`). The designer is the most senior in the room: fewest
+steps, every state, consistency with the design system, accessible by default, exact words.
+
+1. **What counts as UI:** anything people see or operate: screens, emails, push and SMS
+   text, admin tools, CLI output. No UI → `ux` is `not_needed`, recorded by a person with a
+   reason; the review flags UI files (`ui_paths`) changed under it.
+2. **IDs.** Screens `SC1, SC2...`, UX criteria `UX-1, UX-2...`. Tests for a UX criterion
+   are named `UX-n: ...` like acceptance criteria; `ac-coverage.sh <ux.md>` finds them.
+3. **States.** Every screen lists `default` and every other state it can be in (`loading`,
+   `empty`, `error`, `offline`, `no-permission`, `partial`, `success`, `disabled`). A state
+   the spec lists and the code doesn't handle is a Major review finding.
+4. **Mockups** are low-fi HTML, one per screen, from `skills/_shared/wireframe-template.html`:
+   greyscale, real copy, one `<section data-state="...">` per state, self-contained (no
+   network). `SCRIPTS/ux-check.sh <spec>` checks the spec and mockups agree; it must pass
+   before approval.
+5. **The design system first.** Reuse the components and tokens in `design_system` and the
+   screens nearest to the feature. A new component needs a reason in `ux.md`.
+6. **Downstream.** The HLD serves every screen and state; the LLD maps screens to
+   components and UX criteria to tests; the plan puts every `UX-n` in a task; the build
+   builds screens as specified (a gap goes to the user and `/feature-change`, never silently
+   into code); the review checks the UI against `ux.md` (checklist §2a).

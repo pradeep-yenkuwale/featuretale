@@ -120,6 +120,7 @@ In your product repo:
 /flow-setup                       # once: detects commands, base branch, host, coverage
 /feature-idea                     # optional: shape a rough idea into options
 /feature-brd password reset       # stage 1: creates feature/password-reset
+/feature-ux                        # stage 2, features with UI: flows, states, low-fi mockups
 /feature-hld  →  /feature-lld  →  /feature-plan  →  /feature-build  →  /feature-review
 ```
 
@@ -127,7 +128,7 @@ Starting a whole product, before any repo exists? Plan it first, on your machine
 
 ```
 /product-planning                 # interview the founder → product.md (problem, users, goals)
-/product-design   →  /product-cto  →  /product-design   # use cases, features, MVP; CTO review; seeds
+/product-design  →  /product-cto + /product-ux  →  /product-design   # features, MVP; CTO and UX reviews; seeds
 /feature-brd ~/featuretale-products/<product>/features/F1-<slug>.md   # in the target repo
 ```
 
@@ -143,15 +144,17 @@ Full names are `/featuretale:<skill>`; the short form works when no other plugin
 | Product, before repos | `/product-planning` | `product.md`: problem, personas, goals, scope, risks, assumptions (in the product home on your machine) |
 | Product, before repos | `/product-design` | `product-design.md`: use cases, features, MVP and release slices; on approval one seed per feature |
 | Product, before repos | `/product-cto` | `cto-review.md`: technical challenges, architecture direction, build vs buy, NFRs, spikes |
+| Product, before repos | `/product-ux` | `ux-design.md`: principles, navigation, journeys, design-system foundation, low-fi mockups of key screens |
 | Once per repo | `/flow-setup` | `architectures/_project.md`, `architectures/_service.md` |
 | Optional | `/feature-idea` | `_ideas/<slug>/idea.md` |
 | 1 | `/feature-brd` | `brd.md`, `tracker.md`, branch `feature/<slug>` |
-| 2 | `/feature-hld` | `hld.md` |
-| 3 | `/feature-lld` | `lld.md` with an impact map |
-| 4 | `/feature-plan` | `plan.md`, tracker tasks |
-| 5 | `/feature-build` | code and tests, one commit per task |
+| 2 (features with UI) | `/feature-ux` | `ux.md` and low-fi HTML mockups: every screen, every state, exact copy, `UX-n` criteria the build tests and the review checks |
+| 3 | `/feature-hld` | `hld.md` |
+| 4 | `/feature-lld` | `lld.md` with an impact map |
+| 5 | `/feature-plan` | `plan.md`, tracker tasks |
+| 6 | `/feature-build` | code and tests, one commit per task |
 | Optional | `/feature-loadtest` | `loadtest.md`: how the system behaves under load (knee, saturation, recovery, bottleneck) |
-| 6 | `/feature-review` | `review.md`, PR/MR description |
+| 7 | `/feature-review` | `review.md`, PR/MR description |
 | After merge | `/feature-close` | release notes, tracker `done` |
 | Any time | `/feature-continue` | picks up where the work stopped, including an interrupted task |
 | Any time | `/feature-status`, `/feature-change` | status; controlled change to an approved doc |
@@ -169,6 +172,7 @@ request to the right skill, then asks before starting it:
 | "We need team workspaces with roles and billing" | `/feature-brd` |
 | "Checkout returns a 500 when the cart is empty" | `/fix-bug` |
 | "I want to build an app that helps clinics manage bookings" | `/product-planning` |
+| "Design the screens for the booking feature" | `/feature-ux` |
 | "What if users could schedule posts?" | `/feature-idea` |
 | "How many users can the status endpoint handle?" | `/feature-loadtest` |
 | "Where are we on payments?" | `/feature-status` (runs straight away; read-only) |
@@ -187,7 +191,7 @@ your-app/
     ├── _service.md                  # the service map: APIs, consumers, dependencies, data
     ├── _templates/                  # optional: your team's versions of the templates
     ├── _ideas/<slug>/idea.md
-    ├── <feature-slug>/              # brd, hld, lld, plan, loadtest, review + tracker.md
+    ├── <feature-slug>/              # brd, ux (+ ux/ mockups), hld, lld, plan, loadtest, review + tracker.md
     ├── small-changes/<slug>/mini-spec.md
     └── bugfixes/<id>-<slug>/bugfix.md
 ```

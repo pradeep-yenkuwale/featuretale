@@ -34,8 +34,11 @@ out=$(sh "$SCRIPT_DIR/code-check.sh" comments --file "$file" 2>/dev/null)
 [ $? -eq 1 ] || exit 0
 
 # Keep only findings whose comment text is in this edit, so a comment kept on purpose
-# earlier doesn't come back on every later edit of the same file.
-flat=$(printf '%s' "$input" | tr '\n\r' '  ')
+# earlier doesn't come back on every later edit of the same file. Only tool_input counts:
+# tool_response carries the whole original file.
+flat=$(printf '%s' "$input" | tr '\n\r' '  ' | awk '{
+  i = index($0, "\"tool_input\""); if (!i) { print; exit }
+  rest = substr($0, i); j = index(rest, "\"tool_response\""); print (j ? substr(rest, 1, j - 1) : rest) }')
 hits=$(printf '%s\n' "$out" | sed '1,/^---$/d' | while IFS= read -r line; do
   [ -n "$line" ] || continue
   text=$(printf '%s' "$line" | cut -f3 | sed 's/\.\.\.$//')

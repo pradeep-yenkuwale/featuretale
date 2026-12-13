@@ -1,6 +1,6 @@
 ---
 name: feature-lld
-description: "Stage 3 of the featuretale flow: read the approved BRD and HLD plus the real code, and write lld.md with API specs, schemas, an error matrix, an impact map and a test plan. Use when a feature's HLD is approved and the user asks for its detailed or low-level design, API or schema design, or says 'continue' or 'next step' on a feature whose next stage is lld."
+description: "Stage 4 of the featuretale flow: read the approved BRD and HLD plus the real code, and write lld.md with API specs, schemas, an error matrix, an impact map and a test plan. Use when a feature's HLD is approved and the user asks for its detailed or low-level design, API or schema design, or says 'continue' or 'next step' on a feature whose next stage is lld."
 argument-hint: "[feature-slug]"
 allowed-tools:
   - Read
@@ -25,7 +25,7 @@ allowed-tools:
   - Bash(sh ${CLAUDE_PLUGIN_ROOT}/scripts/*)
 ---
 
-# /feature-lld: Low-Level Design (stage 3)
+# /feature-lld: Low-Level Design (stage 4)
 
 **Run by:** the developer(s) who will build it, with tech-lead review.
 **Writes:** `architectures/<slug>/lld.md`, including the **Impact map**.
@@ -46,7 +46,7 @@ allowed-tools:
    skip didn't account for before designing around them. To skip the LLD itself, run the
    skip check for `lld` first. If `lld` is
    already `approved` → `/feature-change`. If `draft`/`in_review` → offer to resume. If it is `stale`, read the tracker log for the upstream change, update this doc for it only (add a Change history entry), set it `in_review`, and go straight to approval (re-confirmation).
-5. Read `brd.md` and `hld.md`. Then read the **actual code** in every module the HLD names:
+5. Read `brd.md`, `ux.md` (if `ux` is approved) and `hld.md`. Then read the **actual code** in every module the HLD names:
    controllers/handlers, services, models/schemas, existing endpoints, tests. The design
    must follow the patterns already there (naming, error format, DTOs, DI, folder layout).
    Also read `shared_paths` from `_project.md`: the LLD's **Reuse and dependencies**
@@ -83,7 +83,10 @@ table/collection, event/topic, shared component and config the feature touches:
    graph** for the main flows (Mermaid), error matrix, config/flags, impact map, test plan,
    and the **BRD AC → test case** table (every `AC-n` gets at least one named test
    `AC-n: ...` at the `ac_test_level` from `_project.md`, labelled the way conventions §10
-   shows for this stack).
+   shows for this stack). With `ux.md`: a **screens → components** table (each SC-n: the
+   UI components and state it uses, existing ones reused with their paths, the API calls
+   behind each state) and a **UX criterion → test** table (every `UX-n` gets a named test
+   `UX-n: ...` at the level `ux.md` says, or is marked manual with who checks it).
    - **Domain models and interfaces** (§2b): the business objects the feature adds or
      changes (fields, the rules that must always hold, which module owns each), the data
      shapes that cross a boundary (request/response, events, DTOs), and the interfaces

@@ -1,0 +1,116 @@
+<!doctype html>
+<!--
+  featuretale low-fi wireframe. One file per screen, self-contained: no network, no fonts,
+  no images. Greyscale on purpose: it shows structure and behaviour, not visual design.
+  Each state is a <section data-state="..."> (ux-check.sh reads them); the toolbar switches
+  states and viewport widths. Numbered notes (<span class="note">1</span>) point to UX-n.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{SC1}} {{Screen name}}: wireframe</title>
+<style>
+  :root { --ink: #222; --mid: #777; --line: #bbb; --fill: #eee; --bg: #fafafa; --focus: #000; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  .bar { position: sticky; top: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; background: #fff; border-bottom: 1px solid var(--line); z-index: 2; }
+  .bar strong { margin-right: 8px; }
+  .bar button { font: inherit; padding: 4px 10px; border: 1px solid var(--line); background: #fff; border-radius: 4px; cursor: pointer; }
+  .bar button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .bar .sep { width: 1px; height: 22px; background: var(--line); margin: 0 6px; }
+  .frame { margin: 16px auto; background: #fff; border: 1px solid var(--line); min-height: 560px; width: 390px; max-width: calc(100% - 24px); }
+  .frame.desktop { width: 1200px; }
+  section[data-state] { display: none; padding: 16px; }
+  section[data-state].on { display: block; }
+  header.app { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 20px; margin: 0 0 12px; } h2 { font-size: 16px; margin: 16px 0 8px; }
+  .box { border: 1px dashed var(--line); background: var(--fill); padding: 12px; border-radius: 4px; color: var(--mid); }
+  .row { display: flex; gap: 12px; align-items: center; } .grow { flex: 1; }
+  .stack > * + * { margin-top: 10px; }
+  label { display: block; font-size: 13px; color: var(--mid); margin-bottom: 4px; }
+  .input { border: 1px solid var(--mid); border-radius: 4px; padding: 9px 10px; min-height: 40px; background: #fff; }
+  .input.invalid { border-width: 2px; } .hint { font-size: 13px; color: var(--mid); } .err { font-size: 13px; font-weight: 600; }
+  .btn { display: inline-block; padding: 10px 16px; min-height: 44px; border: 2px solid var(--ink); border-radius: 4px; background: var(--ink); color: #fff; font-weight: 600; }
+  .btn.secondary { background: #fff; color: var(--ink); } .btn[aria-disabled="true"] { opacity: .45; }
+  .list > div { padding: 12px 0; border-bottom: 1px solid var(--fill); }
+  .skeleton { height: 14px; background: var(--fill); border-radius: 3px; margin: 8px 0; }
+  .empty, .error, .offline { text-align: center; padding: 40px 16px; }
+  .icon { width: 48px; height: 48px; margin: 0 auto 12px; border: 2px dashed var(--line); border-radius: 50%; }
+  .banner { border: 2px solid var(--ink); padding: 10px 12px; border-radius: 4px; font-weight: 600; }
+  .toast { position: relative; margin-top: 16px; background: var(--ink); color: #fff; padding: 10px 14px; border-radius: 4px; }
+  .note { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: #000; color: #fff; font-size: 12px; font-weight: 700; vertical-align: middle; margin-left: 4px; }
+  .notes { max-width: 1200px; margin: 0 auto 32px; padding: 0 12px; font-size: 14px; }
+  .notes li { margin: 4px 0; }
+</style>
+</head>
+<body>
+  <div class="bar" role="toolbar" aria-label="Wireframe controls">
+    <strong>{{SC1}} {{Screen name}}</strong>
+    <span id="states"></span>
+    <span class="sep"></span>
+    <button type="button" data-width="mobile" aria-pressed="true">Mobile 390</button>
+    <button type="button" data-width="desktop" aria-pressed="false">Desktop 1200</button>
+  </div>
+
+  <div class="frame" id="frame">
+    <header class="app"><span>{{App name}}</span><span class="box">{{menu}}</span></header>
+
+    <section data-state="default" class="on" aria-label="Default">
+      <h1>{{Screen title}}</h1>
+      <div class="stack">
+        <div><label for="f1">{{Field label}}</label><div class="input" id="f1">{{placeholder}}</div><div class="hint">{{helper text}}</div></div>
+        <div class="list"><div>{{List item}}</div><div>{{List item}}</div></div>
+        <div class="row"><span class="btn">{{Primary action}}</span><span class="btn secondary">{{Secondary}}</span><span class="note">1</span></div>
+      </div>
+    </section>
+
+    <section data-state="loading" aria-label="Loading">
+      <h1>{{Screen title}}</h1>
+      <div class="skeleton" style="width:60%"></div><div class="skeleton"></div><div class="skeleton" style="width:80%"></div>
+    </section>
+
+    <section data-state="empty" aria-label="Empty">
+      <div class="empty"><div class="icon"></div><h2>{{Nothing here yet}}</h2><p class="hint">{{what to do next}}</p><span class="btn">{{First action}}</span></div>
+    </section>
+
+    <section data-state="error" aria-label="Error">
+      <div class="error"><div class="icon"></div><h2>{{What went wrong, in plain words}}</h2><p class="hint">{{what the user can do}}</p><span class="btn">{{Try again}}</span><span class="note">2</span></div>
+    </section>
+
+    <section data-state="offline" aria-label="Offline">
+      <div class="banner">{{You're offline. Changes are saved when you reconnect.}}</div>
+    </section>
+  </div>
+
+  <ol class="notes" aria-label="Notes">
+    <li><strong>1</strong> {{UX-1: the primary action stays disabled until the form is valid}}</li>
+    <li><strong>2</strong> {{UX-2: errors say what happened and offer a retry}}</li>
+  </ol>
+
+<script>
+  (function () {
+    var sections = document.querySelectorAll('section[data-state]');
+    var holder = document.getElementById('states');
+    function show(name) {
+      sections.forEach(function (s) { s.classList.toggle('on', s.getAttribute('data-state') === name); });
+      holder.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.state === name)); });
+    }
+    sections.forEach(function (s, i) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.dataset.state = s.getAttribute('data-state');
+      b.textContent = s.getAttribute('aria-label') || b.dataset.state;
+      b.setAttribute('aria-pressed', String(i === 0));
+      b.addEventListener('click', function () { show(b.dataset.state); });
+      holder.appendChild(b);
+    });
+    document.querySelectorAll('[data-width]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        document.getElementById('frame').classList.toggle('desktop', b.dataset.width === 'desktop');
+        document.querySelectorAll('[data-width]').forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+      });
+    });
+  })();
+</script>
+</body>
+</html>

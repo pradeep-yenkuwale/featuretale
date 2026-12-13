@@ -80,16 +80,18 @@ rules: conventions §12.
 | Product: plan | `/product-planning [idea]` | `<product home>/<product>/product.md` (outside any repo) |
 | Product: design | `/product-design [product]` | `product-design.md` (use cases, features, slices); on approval `features/F<n>-<slug>.md` seeds |
 | Product: CTO review | `/product-cto [product]` | `cto-review.md` (challenges, architecture direction, build vs buy, NFRs, spikes) |
+| Product: UX review | `/product-ux [product]` | `ux-design.md` (principles, navigation, journeys, design-system foundation) and low-fi mockups of key screens |
 | 0 Repo setup | `/flow-setup` | `architectures/_project.md`, `architectures/_service.md` |
 | Optional, before stage 1 | `/feature-idea [idea]` | `architectures/_ideas/<slug>/idea.md` |
 | 1 Business requirements | `/feature-brd [name]` | `brd.md`, `tracker.md`, branch `feature/<slug>` (moves `idea.md` in) |
-| 2 High-level design | `/feature-hld [slug]` | `hld.md` |
-| 3 Low-level design | `/feature-lld [slug]` | `lld.md` with impact map |
-| 4 Task plan | `/feature-plan [slug]` | `plan.md`, tracker tasks |
-| 5 Build | `/feature-build [slug] [task]` | code, tests, one commit per task |
-| 6 Review and sign-off | `/feature-review [slug]` | `review.md`, PR/MR description |
+| 2 UX (required when the feature has UI) | `/feature-ux [slug]` | `ux.md` (flows, screens, every state, copy, accessibility, `UX-n` criteria) and low-fi HTML mockups in `ux/` |
+| 3 High-level design | `/feature-hld [slug]` | `hld.md` |
+| 4 Low-level design | `/feature-lld [slug]` | `lld.md` with impact map |
+| 5 Task plan | `/feature-plan [slug]` | `plan.md`, tracker tasks |
+| 6 Build | `/feature-build [slug] [task]` | code, tests, one commit per task |
+| 7 Review and sign-off | `/feature-review [slug]` | `review.md`, PR/MR description |
 | After merge | `/feature-close [slug]` | release notes, tracker `done` |
-| 5b Optional: load test | `/feature-loadtest [slug] [shape]` | `loadtest.md`, scenario in `loadtests/<slug>/` |
+| 6b Optional: load test | `/feature-loadtest [slug] [shape]` | `loadtest.md`, scenario in `loadtests/<slug>/` |
 | Any time | `/feature-continue [slug]` | resume where the work stopped (stage, interrupted task, review fixes) |
 | Any time | `/feature-status [slug]` | read-only status |
 | Any time | `/feature-change <slug>` | controlled change to approved docs |
@@ -171,6 +173,7 @@ All in `scripts/`, POSIX sh + awk, no other dependencies (macOS, Linux, Git Bash
 | `code-check.sh` | `complexity` (no function over `complexity_max`), `deps` (no new circular dependencies) and `comments` (added comments that break the comment rules) on changed files, or `comments --file <path>` on one file |
 | `comment-hook.sh` | edit hook (`hooks/hooks.json`): after each Edit or Write, checks the comments that edit added and sends rule breaks back to Claude to fix. Off with `comment_hook: off` or `FEATURETALE_COMMENT_HOOK=off` |
 | `product.sh` | product level, outside repos: `home`, `init`, `list`, `status`, `path`, `set` (gated statuses for product, design, cto), `check` (personas and goals → use cases → features, slices, dependencies, evidence), `seed`, `log` |
+| `ux-check.sh` | a UX spec and its mockups agree: every screen has its mockup, every listed state is in it (`data-state`), nothing loads from the network, every `UX-n` names real screens |
 | `profile-check.sh` | profile drift: version, missing keys, placeholders, stale commands |
 
 Every gate reports **PASS**, **FAIL** or **NOT-EVALUATED** with a reason. A check that has

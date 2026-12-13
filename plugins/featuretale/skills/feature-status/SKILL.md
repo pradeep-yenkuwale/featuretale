@@ -34,12 +34,13 @@ allowed-tools:
 
 ## No slug: overview
 
-Show one table, sorted by stage (review → loadtest → execution → plan → lld → hld → brd → done):
+Show one table, sorted by stage (review → loadtest → execution → plan → lld → hld → ux → brd → done):
 
 | Feature | Stage | Tasks | Blocked | Stale | Branch | Next step |
 | --- | --- | --- | --- | --- | --- | --- |
 
-- **Next step** is the command that moves it forward (e.g. `/feature-lld <slug>`,
+- **Next step** is the command that moves it forward (e.g. `/feature-ux <slug>` after the
+  BRD when the feature has UI, `/feature-lld <slug>`,
   `/feature-build <slug>`, `/feature-review <slug>`, "raise MR", `/feature-close <slug>`).
   If a task is `in_progress` (interrupted) or a stage doc is mid-draft, it is
   `/feature-continue <slug>` with the task or stage named. After execution is `done`, the

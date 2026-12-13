@@ -22,8 +22,8 @@ allowed-tools:
 repository: a product is planned before it has repos. `/product-design` reads it next.
 
 Product level, in order: **`/product-planning`** → `/product-design` (draft) →
-`/product-cto` → `/product-design` (final, writes one seed per feature) → `/feature-brd`
-in the target repo, once repos exist.
+`/product-cto` and `/product-ux` → `/product-design` (final, writes one seed per feature)
+→ `/feature-brd` and `/feature-ux` in the target repo, once repos exist.
 
 ## 0. Rules for this stage
 

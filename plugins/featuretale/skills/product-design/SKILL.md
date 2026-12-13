@@ -1,6 +1,6 @@
 ---
 name: product-design
-description: "Product step 2 of 3 in featuretale, run twice (draft, then final after /product-cto): read the approved product.md, work out the use cases and key journeys for each persona, and split the product into features (epics, dependencies, MVP and release slices) in product-design.md; after the /product-cto review, fold its findings in, get approval and write one feature seed per feature for /feature-brd. Use when a product document is approved and the founder asks to design the product, list its use cases, break it into features, plan the MVP or releases, or build a roadmap. Not for one feature of an existing product (feature-brd)."
+description: "Product step 2 of 3 in featuretale, run twice (draft, then final after /product-cto and /product-ux): read the approved product.md, work out the use cases and key journeys for each persona, and split the product into features (epics, dependencies, MVP and release slices) in product-design.md; after the /product-cto and /product-ux reviews, fold their findings in, get approval and write one feature seed per feature for /feature-brd. Use when a product document is approved and the founder asks to design the product, list its use cases, break it into features, plan the MVP or releases, or build a roadmap. Not for one feature of an existing product (feature-brd)."
 argument-hint: "[product-slug]"
 allowed-tools:
   - Read
@@ -17,12 +17,14 @@ allowed-tools:
 
 # /product-design: use cases and features (product level, step 2)
 
-**Run by:** the founder or product manager; `/product-cto` reviews it from the technical side.
+**Run by:** the founder or product manager; `/product-cto` reviews it from the technical
+side and `/product-ux` from the user's side.
 **Writes:** `<product home>/<product>/product-design.md`, and on approval
 `features/F<n>-<slug>.md`, one seed per feature for `/feature-brd`.
 
 Product level, in order: `/product-planning` → **`/product-design`** (draft) →
-`/product-cto` → **`/product-design`** (final, seeds) → `/feature-brd` in the target repo.
+`/product-cto` and `/product-ux` (either order) → **`/product-design`** (final, seeds) →
+`/feature-brd` in the target repo.
 
 ## 0. Rules for this stage
 
@@ -49,13 +51,14 @@ Product level, in order: `/product-planning` → **`/product-design`** (draft) �
    `product.sh status <product>` shows where it stands:
    - product.md not approved → stop: `/product-planning <product>` first.
    - no design, or design `draft` / `stale` and no CTO review yet → **draft** (step 2).
-   - design drafted and `cto-review.md` is `draft`, `stale` or missing → hand off to
-     `/product-cto <product>` (or the founder skips it: step 5).
-   - `cto-review.md` is `done` or `skipped` and design not approved → **finalise** (step 5).
+   - design drafted and `cto-review.md` or `ux-design.md` is `draft`, `stale` or missing →
+     hand off to whichever is open, `/product-cto <product>` and/or `/product-ux <product>`
+     (or the founder skips one: step 4).
+   - both reviews `done` or `skipped` and design not approved → **finalise** (step 5).
    - design `approved` → show the summary and seeds; ask whether to change it (step 7).
    - design `stale` → product.md changed after approval: read the log, find what changed,
      update the affected rows, then go through the CTO review again for those parts.
-3. Read `product.md` completely. Read `cto-review.md` if it exists.
+3. Read `product.md` completely. Read `cto-review.md` and `ux-design.md` if they exist.
 
 ## 2. Draft use cases and journeys
 
@@ -79,24 +82,28 @@ Product level, in order: `/product-planning` → **`/product-design`** (draft) �
 5. Interview round 2. Then fill `${CLAUDE_SKILL_DIR}/template.md` into
    `product.sh path <product> design` and run `product.sh check <product>`. Fix every
    finding (or ask the founder) until it passes.
-6. `product.sh set <product> design in_review`. Show a short summary and hand off:
-   **`/product-cto <product>`**, the technical challenge pass. It writes `cto-review.md`
-   without changing this design.
+6. `product.sh set <product> design in_review`. Show a short summary and hand off to both
+   reviews, in either order: **`/product-cto <product>`** (technical challenge pass,
+   `cto-review.md`) and **`/product-ux <product>`** (navigation, journeys, key screens and
+   design-system foundation, `ux-design.md`). Neither changes this design.
 
-## 4. While the CTO review is pending
+## 4. While the reviews are pending
 
-Don't approve the design. If the founder wants to go on without a technical review, record
-why: `product.sh set <product> cto skipped --reason "<why>"` (needs a cto-review.md file;
-write a one-line one saying it was skipped). Say what that risks: features that are hard
-to build, services drawn by guess, missing spikes.
+Don't approve the design. If the founder wants to go on without one, record why:
+`product.sh set <product> cto skipped --reason "<why>"` or `... ux skipped --reason "<why>"`
+(each needs its file; write a one-line one saying it was skipped). Say what that risks:
+without the CTO review, features that are hard to build, services drawn by guess, missing
+spikes; without the UX review, journeys with needless steps, screens each feature
+reinvents, no shared design system.
 
-## 5. Finalise after the CTO review
+## 5. Finalise after the reviews
 
-1. Read `cto-review.md`. For each challenge, spike, build-vs-buy decision and per-feature
-   note, propose a change: split or merge features, change slices, add a spike or a
+1. Read `cto-review.md` and `ux-design.md`. For each CTO challenge, spike, build-vs-buy
+   decision and per-feature note, and each UX finding (a journey with too many steps, a
+   missing use case or state, a feature to split or move, notes per feature), propose a change: split or merge features, change slices, add a spike or a
    platform feature, set *Service / repo*, mark *Ready*. Interview round 3: the founder
    decides each one (accept, change, reject with a reason, later).
-2. Apply the decisions; fill §9 (services and repos) and §10 (CTO review outcome).
+2. Apply the decisions; fill §9 (services and repos) and §10 (review outcomes).
    *Ready* is `yes` for a feature with no open blocker or unanswered spike.
 3. Add 3–7 AI suggestions (conventions §6): a smaller MVP, a missing journey or edge case,
    a feature to buy instead of build, a cheaper experiment, an analytics feature for a
@@ -112,7 +119,7 @@ to build, services drawn by guess, missing spikes.
    skipped and the check passes.
 3. For each feature with Ready = `yes`, write `features/F<n>-<slug>.md` from
    `${CLAUDE_SKILL_DIR}/seed-template.md`: why (personas, use cases, goals), what, scope,
-   edge cases, dependencies, the CTO notes for it, open questions. Then run
+   edge cases, dependencies, the CTO and UX notes for it, open questions. Then run
    `product.sh check <product>` again: it flags ready features without a seed.
 4. Next: create the repos the services table names (or open the existing ones), run
    `/flow-setup` there, then `/feature-brd <path to the seed>` per feature, MVP first, in

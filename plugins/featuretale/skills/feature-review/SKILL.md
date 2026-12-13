@@ -1,6 +1,6 @@
 ---
 name: feature-review
-description: "Stage 6 of the featuretale flow: independent review of a feature/* or bugfix/* branch against its docs by the feature-reviewer subagent; writes review.md with GO / NO-GO and a ready-to-paste PR/MR description. Use when the user asks to review the branch, check whether it is ready to merge, or prepare or describe the PR/MR, or says 'continue' after all tasks are done."
+description: "Stage 7 of the featuretale flow: independent review of a feature/* or bugfix/* branch against its docs by the feature-reviewer subagent; writes review.md with GO / NO-GO and a ready-to-paste PR/MR description. Use when the user asks to review the branch, check whether it is ready to merge, or prepare or describe the PR/MR, or says 'continue' after all tasks are done."
 argument-hint: "[feature-slug | bugfix-branch]"
 allowed-tools:
   - Read
@@ -13,7 +13,7 @@ allowed-tools:
   - Bash
 ---
 
-# /feature-review: review and development sign-off (stage 6)
+# /feature-review: review and development sign-off (stage 7)
 
 **Run by:** the developer before raising the PR/MR; a tech lead can also run it.
 **Writes:** `review.md` next to the feature's docs, fix tasks on NO-GO, a PR/MR description.
@@ -93,6 +93,13 @@ On `git log <base>..HEAD` and `git diff <base>...HEAD`:
    `architectures/_service.md`. Any not reflected there → **Major** ("service context not
    updated: <item>"). No such changes → NOT-EVALUATED ("no connection or data changes"),
    shown as n/a. No `_service.md` → NOT-EVALUATED ("no service context; /flow-setup --refresh").
+8b. **UI against the UX spec** (feature with `ux` approved): `ac-coverage.sh
+   architectures/<slug>/ux.md` (every `UX-n` has a passing test, or is marked manual in the
+   LLD with a named checker) and `ux-check.sh architectures/<slug>/ux.md`. The subagent
+   compares the changed screens with `ux.md` and the mockups (checklist §2a). `ux` is
+   `not_needed` but the diff changes files under `ui_paths` (`_project.md`; else
+   components, views, screens, pages, widgets, templates, styles) → Major ("UI changed,
+   no UX spec"). No UI and no UI files → NOT-EVALUATED, shown as n/a.
 9. **Migrations:** each has a down/rollback path. No migrations in the diff → NOT-EVALUATED
    ("no migrations"), shown as n/a.
 10. **Behaviour under load** (feature only): read the `loadtest` status and `loadtest.md`.

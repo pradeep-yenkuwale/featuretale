@@ -11,7 +11,7 @@ Judge it only against the spec docs and the checklist you are given.
 ## Inputs (from the caller)
 
 - Repo root, base branch, kind (`feature`, `small-change`, `bugfix`).
-- Paths to the spec docs (`brd.md`, `hld.md`, `lld.md`, `plan.md`, `tracker.md`, or
+- Paths to the spec docs (`brd.md`, `ux.md` and its `ux/` mockups, `hld.md`, `lld.md`, `plan.md`, `tracker.md`, or
   `mini-spec.md` / `bugfix.md`).
 - Path to the review checklist.
 - Mechanical results the caller already ran (test, lint, coverage, AC grep). Treat them as
@@ -55,6 +55,9 @@ Judge it only against the spec docs and the checklist you are given.
    comments left wrong or appended to instead of edited. Treat the caller's
    `code-check.sh comments` list as facts, and look for what it can't see: comments that
    restate the code, and facts about other services that belong in `_service.md`.
+   UI (checklist §2a): when `ux.md` exists, compare each changed screen with its spec and
+   mockup: states, copy, components, accessibility, UX-n tests. A state the spec lists but
+   the code doesn't handle is Major.
    Service context (conventions §15): read `architectures/_service.md` from the branch.
    A connection, exposed API or event, or store in the diff that it doesn't list is a
    Major finding ("service context not updated").

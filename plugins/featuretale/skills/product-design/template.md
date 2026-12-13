@@ -100,11 +100,11 @@ seeds name their target from here.
 | --- | --- | --- | --- |
 | {{booking-service}} | {{slots, bookings}} | {{F1, F2}} | {{to be created}} |
 
-## 10. CTO review outcome
+## 10. CTO and UX review outcome
 
-How each finding in `cto-review.md` was handled.
+How each finding in `cto-review.md` and `ux-design.md` was handled.
 
-| CTO item | Decision (accepted, changed, rejected, later) | What changed here |
+| Review item (T-n, SP-n, UX finding) | Decision (accepted, changed, rejected, later) | What changed here |
 | --- | --- | --- |
 | {{T1}} | {{accepted}} | {{F2 split into F2 and F7; F7 moved to R2}} |
 

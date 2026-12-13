@@ -76,7 +76,14 @@ recommend `/feature-brd`.
    changes behaviour (a 403 for other users, a 409 on no-op, a revoked session) gets an
    `AC-n`, so it is tested. With no API or data change, write `n/a — <why>` under Contract
    and reduce Concerns to a single `n/a` line.
-4. Ask: **"Approve this mini-spec as final? (yes / changes)"** and who approves. On yes set
+4. **UI.** If the change adds or changes anything people see (conventions §17), fill the
+   UI section: the screens touched, every state (default, loading, empty, error...), the
+   exact copy, the components reused, accessibility, and `UX-n` criteria (tested like
+   ACs). A new screen or a changed flow gets a low-fi mockup in
+   `architectures/small-changes/<slug>/ux/` from the wireframe template. A new screen
+   that changes navigation is beyond a small change: suggest `/feature-brd`. No UI →
+   `n/a — <why>`.
+5. Ask: **"Approve this mini-spec as final? (yes / changes)"** and who approves. On yes set
    `status: approved` and `approved_by:` in its front matter (`self_approved: true` if
    author), commit `docs(<slug>): mini-spec approved`.
 

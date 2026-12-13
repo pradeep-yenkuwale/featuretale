@@ -7,6 +7,7 @@ created: {{date}}
 current_stage: brd
 stages:
   brd: { status: draft, owner: "{{owner}}", approved_by: "", self_approved: false, date: "{{date}}" }
+  ux: { status: not_started, owner: "", approved_by: "", self_approved: false, date: "" }
   hld: { status: not_started, owner: "", approved_by: "", self_approved: false, date: "" }
   lld: { status: not_started, owner: "", approved_by: "", self_approved: false, date: "" }
   plan: { status: not_started, owner: "", approved_by: "", self_approved: false, date: "" }

@@ -55,6 +55,13 @@ expect_rc 1 "invalid status rejected" T set "$F" brd done
 expect_rc 1 "unknown stage rejected" T set "$F" qa draft
 expect_rc 0 "brd self-approved" T set "$F" brd approved --by "@priya" --self
 expect_eq "true" "$(T get $F brd.self_approved)" "self-approval recorded"
+expect_eq "ux" "$(T get $F current_stage)" "current_stage advances to ux"
+expect_rc 2 "hld gated on ux" T set "$F" hld draft
+expect_rc 1 "ux not_needed needs --reason" T set "$F" ux not_needed --by "@priya"
+expect_rc 1 "ux not_needed needs --by" T set "$F" ux not_needed --reason "api only"
+expect_rc 1 "ux cannot be skipped (not_needed is the only way out)" T set "$F" ux skipped --by x --reason y
+expect_rc 0 "ux draft" T set "$F" ux draft --owner "@dia"
+expect_rc 0 "ux approved" T set "$F" ux approved --by "@dia"
 expect_eq "hld" "$(T get $F current_stage)" "current_stage advances to hld"
 expect_rc 2 "cannot approve a not_started stage" T set "$F" hld approved --by "@ravi"
 expect_rc 0 "hld draft" T set "$F" hld draft --owner "@arun"
@@ -106,6 +113,7 @@ G=missed-call-push-notification
 T init "$G" --owner "@po" >/dev/null
 T set "$G" brd approved --by "@po" >/dev/null 2>&1 || true
 T set "$G" brd in_review >/dev/null; T set "$G" brd approved --by "@po" >/dev/null
+T set "$G" ux not_needed --by "@po" --reason "push only, no screens" >/dev/null
 T set "$G" hld draft >/dev/null; T set "$G" hld approved --by "@tl" >/dev/null
 T set "$G" lld draft >/dev/null; T set "$G" lld approved --by "@dev" >/dev/null
 expect_rc 0 "reopen hld" T set "$G" hld in_review
@@ -132,10 +140,23 @@ expect_rc 0 "writes to CRLF trackers" T set crlf-line-endings-check brd approved
 expect_rc 0 "CRLF tracker validates" T validate crlf-line-endings-check
 expect_eq "brd" "$(sed -n '1,30p' "$WORK/product/architectures/$H/tracker.md" | T get - current_stage)" "get from stdin"
 
+echo "tracker.sh: ux stage in older trackers"
+O=older-tracker-no-ux
+T init "$O" --owner x >/dev/null
+of="$WORK/product/architectures/$O/tracker.md"
+grep -v '^  ux: ' "$of" > "$of.x" && mv "$of.x" "$of"
+T set "$O" brd in_review >/dev/null && T set "$O" brd approved --by po >/dev/null
+expect_eq "not_needed" "$(T get $O ux)" "a tracker without a ux line reads ux as not_needed"
+expect_rc 0 "hld can start in an older tracker" T set "$O" hld draft
+expect_rc 0 "older tracker validates" T validate "$O"
+expect_rc 0 "ux can still be opened in an older tracker" T set "$O" ux draft
+grep -q '^  ux: { status: draft' "$of" && ok "the ux line is added after brd" || bad "the ux line is added after brd" "$(sed -n 1,15p "$of")"
+
 echo "tracker.sh: skipped stages"
 K=skip-straight-to-plan
 T init "$K" --owner x >/dev/null
 T set "$K" brd in_review >/dev/null && T set "$K" brd approved --by po >/dev/null
+T set "$K" ux not_needed --by po --reason "backend only" >/dev/null
 expect_rc 1 "skip needs --reason" T set "$K" hld skipped --by lead
 expect_rc 1 "skip needs --by" T set "$K" hld skipped --reason "small"
 expect_rc 1 "brd cannot be skipped" T set "$K" brd skipped --by x --reason y
@@ -149,19 +170,22 @@ expect_rc 0 "tracker with skipped stages validates" T validate "$K"
 grep -q "hld skipped by lead. Reason: one module" "$WORK/product/architectures/$K/tracker.md" && ok "skip reason logged" || bad "skip reason logged"
 T stale "$K" --from brd >/dev/null
 expect_eq "skipped" "$(T get $K hld)" "stale leaves skipped stages alone"
+expect_eq "not_needed" "$(T get $K ux)" "stale leaves ux not_needed alone"
+grep -q "ux not needed (no UI), decided by po. Reason: backend only" "$WORK/product/architectures/$K/tracker.md" && ok "ux not_needed reason logged" || bad "ux not_needed reason logged"
 T set "$K" plan in_review >/dev/null; T set "$K" plan approved --by lead >/dev/null
 T set "$K" hld draft >/dev/null 2>&1
 expect_eq "draft" "$(T get $K hld)" "a skipped stage can be reopened as draft"
 L=skip-approved-stage-check
 T init "$L" --owner x >/dev/null
 T set "$L" brd in_review >/dev/null && T set "$L" brd approved --by po >/dev/null
+T set "$L" ux not_needed --by po --reason "no UI" >/dev/null
 T set "$L" hld in_review >/dev/null && T set "$L" hld approved --by lead >/dev/null
 expect_rc 2 "an approved stage cannot be skipped" T set "$L" hld skipped --by lead --reason y
 
 echo "tracker.sh: red-check"
 R=red-evidence-check
 T init "$R" --owner x >/dev/null
-for st in brd hld lld plan; do T set "$R" $st in_review >/dev/null; T set "$R" $st approved --by x >/dev/null; done
+for st in brd ux hld lld plan; do T set "$R" $st in_review >/dev/null; T set "$R" $st approved --by x >/dev/null; done
 expect_rc 2 "red-check with no done tasks is NOT-EVALUATED" T red-check "$R"
 T task "$R" T1 todo --title one >/dev/null; T task "$R" T2 todo --title two >/dev/null
 T log "$R" "T1 red: AC-1 failing (no handler)" >/dev/null
@@ -180,7 +204,7 @@ expect_eq "not_started" "$(T get $L loadtest)" "loadtest starts not_started"
 expect_rc 2 "loadtest gated on execution done" T set "$L" loadtest in_progress
 expect_rc 0 "loadtest can be skipped any time (with name and reason)" T set "$L" loadtest skipped --by lead --reason "no perf targets"
 expect_rc 0 "loadtest reopened" T set "$L" loadtest not_started
-for st in brd hld lld plan; do [ $st = brd ] || T set "$L" $st draft >/dev/null; T set "$L" $st approved --by a >/dev/null; done
+for st in brd ux hld lld plan; do [ $st = brd ] || T set "$L" $st draft >/dev/null; T set "$L" $st approved --by a >/dev/null; done
 T task "$L" T1 done --title one >/dev/null; T set "$L" execution done >/dev/null
 expect_rc 0 "review can start with loadtest not_started (optional)" T set "$L" review in_progress
 expect_rc 0 "review back to not_started" T set "$L" review not_started
@@ -281,7 +305,7 @@ new_repo "$WORK/clone" ""
 git remote add origin "$WORK/origin" && git fetch -q origin
 git switch -qc feature/local-planned-feature
 FEATURETALE_REPO_ROOT="$WORK/clone" T init local-planned-feature --owner l >/dev/null
-for st in brd hld lld; do
+for st in brd ux hld lld; do
   FEATURETALE_REPO_ROOT="$WORK/clone" T set local-planned-feature $st in_review >/dev/null
   FEATURETALE_REPO_ROOT="$WORK/clone" T set local-planned-feature $st approved --by x >/dev/null
 done
@@ -508,6 +532,21 @@ mkdir -p architectures && printf -- '---\ncomment_hook: off\n---\n' > architectu
 hook_json src/calc.py "Sums the order lines" | HK >/dev/null 2>&1; expect_eq "0" "$?" "hook: comment_hook: off in the profile turns it off"
 rm -rf architectures
 printf '{"tool_input":{"file_path":"%s/nowhere.ts"}}' "$WORK" | HK >/dev/null 2>&1; expect_eq "0" "$?" "hook: a file outside a repository is ignored"
+printf '{"tool_name":"Edit","tool_input":{"file_path":"%s","new_string":"return sum(items)"},"tool_response":{"originalFile":"# Sums the order lines before tax."}}' "$(pwd)/src/calc.py" | HK >/dev/null 2>&1
+expect_eq "0" "$?" "hook: text only in tool_response (the original file) is not this edit"
+printf 'export const cents = 100;\n// Formats a price for the invoice.\n// Rounds half up to cents.\nexport const fmt = 1;\n' > src/price.ts
+printf '#!/bin/sh\n# tool.sh: usage\n#\n#   tool.sh run   runs it\n#   tool.sh stop  stops it\n#   tool.sh help  shows this\necho hi\n' > src/tool.sh
+git add src/price.ts src/tool.sh && git commit -qm "price and tool"
+printf 'export const cents = 100;\n// Formats a price for the invoice and the receipt.\n// Rounds half up to cents.\nexport const fmt = 1;\n' > src/price.ts
+CM=$(CC comments --file src/price.ts)
+printf '%s\n' "$CM" | grep -q "appended" && bad "comments: editing a comment line in place is not appended" "$CM" || ok "comments: editing a comment line in place is not appended"
+printf 'export const cents = 100;\n// Formats a price for the invoice and the receipt.\n// Rounds half up to cents.\n// Used by checkout since the refund work.\nexport const fmt = 1;\n' > src/price.ts
+CM=$(CC comments --file src/price.ts)
+printf '%s\n' "$CM" | grep -q "appended" && ok "comments: a line added to an existing comment is still appended" || bad "comments: a line added to an existing comment is still appended" "$CM"
+printf '#!/bin/sh\n# tool.sh: usage\n#\n#   tool.sh run   runs it\n#   tool.sh stop  stops it\n#   tool.sh help  shows this\n#   tool.sh list  lists them\necho hi\n' > src/tool.sh
+CM=$(CC comments --file src/tool.sh)
+printf '%s\n' "$CM" | grep -q "long" && bad "comments: a file header (usage) is not long" "$CM" || ok "comments: a file header (usage) is not long"
+git checkout -q -- src/price.ts src/tool.sh
 
 echo "product.sh"
 PR() { FEATURETALE_PRODUCT_HOME="$WORK/products" sh "$S/product.sh" "$@"; }
@@ -564,7 +603,16 @@ expect_rc 3 "product: design approval refused without a CTO review" PR set clini
 printf -- '---\nstatus: draft\n---\n# CTO review\n' > "$PD/cto-review.md"
 expect_rc 3 "product: skipping the CTO review needs a reason" PR set clinic-booking cto skipped
 PR set clinic-booking cto done --by "Ravi" >/dev/null
-expect_eq "/product-design clinic-booking (fold in the CTO review and approve)" "$(PR status clinic-booking | sed -n 's/^next=//p')" "product: status names the next step"
+expect_eq "/product-ux clinic-booking" "$(PR status clinic-booking | sed -n 's/^next=//p')" "product: status names the next step (the UX review)"
+printf -- '---
+status: draft
+---
+# Product UX
+' > "$PD/ux-design.md"
+expect_rc 3 "product: design approval refused without a UX review" PR set clinic-booking design approved --by Asha
+expect_rc 3 "product: skipping the UX review needs a reason" PR set clinic-booking ux skipped
+PR set clinic-booking ux done --by "Dia" >/dev/null
+expect_eq "/product-design clinic-booking (fold in the CTO and UX reviews and approve)" "$(PR status clinic-booking | sed -n 's/^next=//p')" "product: status names the next step"
 # A gap: an unlinked feature, an unknown use case, a later dependency, an orphan goal.
 cat >> "$PD/product-design.md" <<'MD'
 | F3 | Analytics | Insights | | R2 | - | - | M | no |
@@ -592,13 +640,59 @@ PR seed clinic-booking F1 brd --repo booking-service --feature slot-search >/dev
 grep -q '^repo: booking-service' "$PD/features/F1-slot-search.md" && grep -q '^status: brd' "$PD/features/F1-slot-search.md" && ok "product: seed records its repo and status" || bad "product: seed records its repo and status" "$(cat "$PD/features/F1-slot-search.md")"
 PR set clinic-booking design in_review >/dev/null
 expect_eq "stale" "$(sed -n 's/^status: //p' "$PD/cto-review.md")" "product: reopening the approved design marks the CTO review stale"
+expect_eq "stale" "$(sed -n 's/^status: //p' "$PD/ux-design.md")" "product: ...and the UX review"
 PR set clinic-booking cto done --by Ravi >/dev/null
+PR set clinic-booking ux done --by Dia >/dev/null
 PR set clinic-booking design approved --by Asha >/dev/null
 PR set clinic-booking product in_review >/dev/null
 expect_eq "stale" "$(sed -n 's/^status: //p' "$PD/product-design.md")" "product: reopening product.md marks the approved design stale"
 expect_eq "stale" "$(sed -n 's/^status: //p' "$PD/cto-review.md")" "product: ...and its CTO review"
 PR set clinic-booking product approved --by Asha >/dev/null
-PR list | grep -q "^clinic-booking	product=approved	design=stale	cto=stale	seeds=2" && ok "product: list shows every doc status" || bad "product: list shows every doc status" "$(PR list)"
+PR list | grep -q "^clinic-booking	product=approved	design=stale	cto=stale	ux=stale	seeds=2" && ok "product: list shows every doc status" || bad "product: list shows every doc status" "$(PR list)"
+
+echo "ux-check.sh and UX criteria"
+UXK() { sh "$S/ux-check.sh" "$@"; }
+new_repo "$WORK/uxrepo" ""
+mkdir -p architectures/booking/ux src
+cat > architectures/booking/ux.md <<'MD'
+## 3. Screens
+| ID | Screen | Purpose | Stories | Mockup | States | Components reused |
+| --- | --- | --- | --- | --- | --- | --- |
+| SC1 | Booking form | book a slot | US-1 | ux/sc1-booking.html | default, loading, error | Button |
+| SC2 | Confirmation | see the booking | US-1 | ux/sc2-confirm.html | default | Card |
+## 6. UX criteria
+| ID | Criterion | Screens | How it is checked | Source |
+| --- | --- | --- | --- | --- |
+| UX-1 | Submit is disabled until the form is valid | SC1 | component test | brd AC-1 |
+| UX-2 | The confirmation shows the slot time | SC2 | component test | brd AC-2 |
+MD
+mock() { printf '<!doctype html><html><body>%s</body></html>\n' "$2" > "architectures/booking/ux/$1"; }
+mock sc1-booking.html '<section data-state="default"></section><section data-state="loading"></section><section data-state="error"></section>'
+mock sc2-confirm.html '<section data-state="default"></section>'
+expect_rc 0 "ux-check: spec and mockups agree" UXK architectures/booking/ux.md
+mock sc1-booking.html '<section data-state="default"></section><section data-state="loading"></section>'
+UO=$(UXK architectures/booking/ux.md); rc=$?
+expect_eq "1" "$rc" "ux-check: a missing state is FAIL"
+printf '%s\n' "$UO" | grep -q "^state	SC1	state 'error' is not in" && ok "ux-check: names the screen and the state" || bad "ux-check: names the screen and the state" "$UO"
+mock sc1-booking.html '<link href="https://cdn.example.com/x.css"><section data-state="default"></section><section data-state="loading"></section><section data-state="error"></section>'
+UXK architectures/booking/ux.md | grep -q "^offline	SC1" && ok "ux-check: a mockup that loads from the network is flagged" || bad "ux-check: a mockup that loads from the network is flagged"
+mock sc1-booking.html '<section data-state="default"></section><section data-state="loading"></section><section data-state="error"></section>'
+rm architectures/booking/ux/sc2-confirm.html; mock sc9-old.html '<section data-state="default"></section>'
+UO=$(UXK architectures/booking/ux.md)
+printf '%s\n' "$UO" | grep -q "^mockup	SC2	mockup ux/sc2-confirm.html does not exist" && ok "ux-check: a missing mockup file" || bad "ux-check: a missing mockup file" "$UO"
+printf '%s\n' "$UO" | grep -q "^orphan	-	ux/sc9-old.html" && ok "ux-check: a mockup no screen lists" || bad "ux-check: a mockup no screen lists" "$UO"
+mock sc2-confirm.html '<section data-state="default"></section>'; rm architectures/booking/ux/sc9-old.html
+sed -i 's/| UX-2 | The confirmation shows the slot time | SC2 |/| UX-2 | The confirmation shows the slot time | SC7 |/' architectures/booking/ux.md
+UO=$(UXK architectures/booking/ux.md)
+printf '%s\n' "$UO" | grep -q "^unknown	UX-2	screen SC7" && ok "ux-check: a criterion naming an unknown screen" || bad "ux-check: a criterion naming an unknown screen" "$UO"
+printf '%s\n' "$UO" | grep -q "^uncovered	SC2	" && ok "ux-check: a screen with no UX criterion" || bad "ux-check: a screen with no UX criterion" "$UO"
+expect_rc 0 "ux-check --product skips the criteria checks" UXK architectures/booking/ux.md --product
+sed -i 's/| SC7 |/| SC2 |/' architectures/booking/ux.md
+printf "it('UX-1: submit is disabled until valid', () => {});\n" > src/booking.spec.ts
+git add . && git commit -qm ux
+AO=$(sh "$S/ac-coverage.sh" architectures/booking/ux.md); rc=$?
+expect_eq "1" "$rc" "ac-coverage: a UX criterion without a named test is FAIL"
+printf '%s\n' "$AO" | grep -q "^UX-1	found" && printf '%s\n' "$AO" | grep -q "^UX-2	missing" && ok "ac-coverage: reads UX-n from ux.md" || bad "ac-coverage: reads UX-n from ux.md" "$AO"
 
 echo "load-check.sh"
 LC() { sh "$S/load-check.sh" "$@"; }

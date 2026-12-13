@@ -38,6 +38,18 @@ date: {{date}}
 | Errors | {{400 invalid body · 403 not allowed · 404 unknown id · ...}} in the service's error format |
 | Data change | {{field / migration (with rollback) / none}} |
 
+## UI
+
+> Screens, states and copy this change touches (conventions §17). `n/a — <why>` if none.
+
+| Screen | States | Copy (exact) | Components reused | Mockup |
+| --- | --- | --- | --- | --- |
+| {{Profile settings}} | {{default, saving, error}} | {{"Deactivate account" / "Couldn't save. Try again."}} | {{Switch, Toast (src/ui)}} | {{ux/sc1-settings.html or n/a}} |
+
+UX criteria (tested like ACs, named `UX-n: ...`):
+
+- **UX-1:** {{the switch is disabled while saving and shows the error with a retry}}
+
 ## Concerns
 
 > Every row gets a decision or `n/a — <why>`. Decisions that change behaviour have an AC.

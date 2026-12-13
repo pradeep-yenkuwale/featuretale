@@ -1,7 +1,7 @@
 ---
 name: feature-change
-description: "Controlled change to an approved featuretale doc (BRD, HLD, LLD or plan): records the change and its reason, reopens the stage, marks later stages stale, and updates plan tasks. Use when the user wants to change the requirements, scope, design, API or schema of a feature whose doc is already approved, or asks to edit an approved brd.md, hld.md, lld.md or plan.md. Use it instead of editing an approved doc directly."
-argument-hint: "<feature-slug> [brd|hld|lld|plan]"
+description: "Controlled change to an approved featuretale doc (BRD, UX spec, HLD, LLD or plan): records the change and its reason, reopens the stage, marks later stages stale, and updates plan tasks. Use when the user wants to change the requirements, scope, design, API or schema of a feature whose doc is already approved, or asks to edit an approved brd.md, ux.md (or its mockups), hld.md, lld.md or plan.md. Use it instead of editing an approved doc directly."
+argument-hint: "<feature-slug> [brd|ux|hld|lld|plan]"
 allowed-tools:
   - Read
   - Glob
@@ -40,7 +40,7 @@ Approved docs are read-only. This skill is the only way to change one.
 
 - ★ What needs to change, and why? (one or two sentences; the reason is logged)
 - ★ Which doc does it start in? (suggest the earliest affected: a new requirement → BRD;
-  a component or vendor change → HLD; an API/schema change → LLD; reorder/split tasks → plan)
+  a screen, flow, state, copy or UX criterion → UX; a component or vendor change → HLD; an API/schema change → LLD; reorder/split tasks → plan)
 - Who asked for it, and who will approve the changed doc?
 
 If the target doc is not yet approved, no change control is needed: tell the user to edit it
@@ -53,7 +53,9 @@ Work out and show what the change touches before writing anything:
 - Downstream docs that become out of date (they will be marked `stale`).
 - Plan tasks affected: already `done` tasks whose code must change (→ new tasks),
   `todo` tasks to edit, tasks to add or drop.
-- Tests that will need to change (AC ids affected).
+- Tests that will need to change (AC and UX ids affected).
+- A BRD change that adds UI to a feature whose `ux` is `not_needed`: the UX stage must now
+  be written (`/feature-ux`) before the HLD is re-confirmed.
 
 Ask to proceed.
 

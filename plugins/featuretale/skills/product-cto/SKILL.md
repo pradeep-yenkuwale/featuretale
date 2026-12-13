@@ -1,6 +1,6 @@
 ---
 name: product-cto
-description: "Product step 3 of 3 in featuretale, between the /product-design draft and its final approval: act as a chief technology officer on a drafted product-design.md. Interview the technical decision-maker, then challenge the design: technical challenges per feature, an architecture direction (services, data, hosting), build vs buy, non-functional requirements, spikes to run first, effort and risk per feature, and decisions the founder must make. Writes cto-review.md and never edits the design. Use after /product-design drafts the features, or when the founder asks what is technically hard, whether the product is feasible, how to architect it, what to build or buy, or for a CTO view."
+description: "Product step 3 of 3 in featuretale, alongside /product-ux, between the /product-design draft and its final approval: act as a chief technology officer on a drafted product-design.md. Interview the technical decision-maker, then challenge the design: technical challenges per feature, an architecture direction (services, data, hosting), build vs buy, non-functional requirements, spikes to run first, effort and risk per feature, and decisions the founder must make. Writes cto-review.md and never edits the design. Use after /product-design drafts the features, or when the founder asks what is technically hard, whether the product is feasible, how to architect it, what to build or buy, or for a CTO view."
 argument-hint: "[product-slug]"
 allowed-tools:
   - Read
@@ -22,7 +22,8 @@ allowed-tools:
 `product-design.md`: `/product-design` folds the findings in with the founder.
 
 Product level, in order: `/product-planning` → `/product-design` (draft) →
-**`/product-cto`** → `/product-design` (final, seeds) → `/feature-brd` in the target repo.
+**`/product-cto`** and `/product-ux` (either order) → `/product-design` (final, seeds) →
+`/feature-brd` in the target repo.
 
 ## 0. Your stance
 
@@ -86,6 +87,7 @@ Add 3–7 AI suggestions (conventions §6) and ask accept / reject / later.
 2. Ask the reviewer: **"Is this CTO review complete? (yes / changes)"**. On yes:
    `product.sh set <product> cto done --by "<reviewer>"` (`--self` when the founder is
    reviewing their own design).
-3. Next: **`/product-design <product>`** to fold the findings in with the founder and approve.
+3. Next: `/product-ux <product>` if it hasn't run, else **`/product-design <product>`** to
+   fold both reviews in with the founder and approve.
    Blockers must be resolved there (by a design change or a spike) before features are
    marked ready.

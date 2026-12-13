@@ -1,6 +1,6 @@
 ---
 # featuretale project profile. Scripts read the keys in this front matter; keep one key per line.
-featuretale_version: 0.5.0
+featuretale_version: 0.6.0
 updated: {{date}}
 base_branch: main
 git_host: {{github|gitlab}}
@@ -51,6 +51,13 @@ test_paths: ""
 # Where shared code lives, so builds reuse it and put new shared pieces there (space-separated):
 # constants/enums, utilities/helpers, common services. Empty if the repo has none yet.
 shared_paths: "{{e.g. src/common/constants src/common/utils src/common/services}}"
+# UI (read by /feature-ux and the review). Empty for repos with no UI.
+# ui_paths: space-separated folders or globs holding UI code (screens, components, styles)
+# design_system: where components and tokens live (paths), plus any Figma or Storybook link
+# cmd_a11y: an accessibility check that exits non-zero on violations (axe, pa11y, lint rules)
+ui_paths: "{{e.g. src/app src/components or lib/screens lib/widgets; empty if none}}"
+design_system: "{{e.g. src/components/ui + src/theme/tokens.ts; Storybook at http://...}}"
+cmd_a11y: ""
 # Code complexity: the highest allowed complexity of any function, method or block.
 # <files> = changed source files, <max> = complexity_max. The command must exit non-zero
 # when something is over the limit. Leave "" if no tool is available (gate: NOT-EVALUATED).

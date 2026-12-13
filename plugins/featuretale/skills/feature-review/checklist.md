@@ -60,6 +60,23 @@ a Blocker.
 - [ ] `architectures/_service.md` reflects every exposed API or event, dependency and store
       the diff adds, changes or removes, with evidence (conventions §15). Missing → Major.
 
+## 2a. UI against the UX spec (feature with `ux.md`)
+
+- [ ] Every screen in `ux.md` that the diff touches exists, with the layout, components and
+      exact copy (titles, labels, buttons, errors, empty states) the spec and mockup give.
+- [ ] Every state the Screens table lists is implemented and reachable: loading, empty,
+      error (with a way out and input kept), offline, no permission, partial, success. A
+      missing state → Major.
+- [ ] Components and tokens come from the repo's design system as `ux.md` names them; a new
+      one-off component or hard-coded colour, spacing or font where a token exists → Minor
+      (Major if it duplicates an existing component).
+- [ ] Accessibility as `ux.md` §5 says: labels and roles, focus order and focus after
+      actions, live regions for async results, contrast, touch targets, reduced motion.
+      An unlabelled control or a keyboard trap → Major.
+- [ ] Every `UX-n` has a passing test named after it, or is marked manual with who checked it.
+- [ ] Analytics events in `ux.md` §7 are sent with the named properties.
+- [ ] `ux` is `not_needed` but the diff changes UI → Major ("UI changed, no UX spec").
+
 ## 3. Correctness and robustness
 
 - [ ] Edge cases from the BRD and LLD (empty, error, offline, timeout, concurrent) are handled.

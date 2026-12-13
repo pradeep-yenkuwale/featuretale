@@ -1,6 +1,6 @@
 ---
 name: feature-build
-description: "Stage 5 of the featuretale flow: build a feature's approved plan tasks test-first (baseline, failing test, code, regression check, one commit per task). Use when the user asks to implement, build or continue a feature that has an approved plan: 'start building X', 'do the next task', 'implement T3', or 'continue' when the next stage is execution. Not for code requests outside a planned feature; those go to small-change or fix-bug."
+description: "Stage 6 of the featuretale flow: build a feature's approved plan tasks test-first (baseline, failing test, code, regression check, one commit per task). Use when the user asks to implement, build or continue a feature that has an approved plan: 'start building X', 'do the next task', 'implement T3', or 'continue' when the next stage is execution. Not for code requests outside a planned feature; those go to small-change or fix-bug."
 argument-hint: "[feature-slug] [task-id | next | all | resume]"
 allowed-tools:
   - Read
@@ -12,7 +12,7 @@ allowed-tools:
   - Bash
 ---
 
-# /feature-build: build the planned tasks (stage 5)
+# /feature-build: build the planned tasks (stage 6)
 
 **Run by:** a developer or an autonomous agent. **Writes:** code, tests, one commit per task,
 task status in the tracker.
@@ -73,7 +73,7 @@ For each selected task, re-read **only** that task in `plan.md` and the LLD sect
    if scoping is not possible). Record pass/fail counts in the tracker so a later session
    can resume: `tracker.sh log <slug> "<Tn> baseline: <p> passed, <f> failed (<command>)"`.
    **If the baseline is already red, stop and ask.** Don't build on a red baseline.
-4. **Red:** write the tests the task lists first, named as planned (`AC-n: ...`). Run them and
+4. **Red:** write the tests the task lists first, named as planned (`AC-n: ...`, `UX-n: ...`). Run them and
    confirm they fail for the right reason: the missing behaviour, not a typo, an import
    error or a broken fixture (fix those and rerun). Then, **before writing any code**, log
    the evidence (conventions §10):
@@ -85,6 +85,9 @@ For each selected task, re-read **only** that task in `plan.md` and the LLD sect
    codebase for constants, helpers and services that already do part of the job, and use
    them; anything the LLD planned as new shared code goes where it said. Then implement
    the minimum change that follows the LLD, with imports only in the allowed direction.
+   A UI task builds its screen exactly as `ux.md` and the mockup give it: every listed
+   state, the exact copy, the named components and tokens, the accessibility rules. A gap
+   or a better idea goes to the user and `/feature-change`, never silently into the code.
    Name every function, variable and object key after its responsibility, and comment
    only purpose and need, within 1–3 lines (§13 "Names" and "Comments"). Before touching a
    commented block, read its comment and update it in place if the change makes it wrong.
@@ -191,7 +194,8 @@ When every task is `done`:
 
 1. Run the full suite (`cmd_test`) and coverage (`cmd_coverage`) once, then
    `${CLAUDE_PLUGIN_ROOT}/scripts/changed-coverage.sh` and
-   `${CLAUDE_PLUGIN_ROOT}/scripts/ac-coverage.sh architectures/<slug>/brd.md`,
+   `${CLAUDE_PLUGIN_ROOT}/scripts/ac-coverage.sh architectures/<slug>/brd.md` (and
+   `... architectures/<slug>/ux.md` when the feature has one),
    `${CLAUDE_PLUGIN_ROOT}/scripts/tracker.sh red-check <slug>`, and
    `${CLAUDE_PLUGIN_ROOT}/scripts/code-check.sh complexity`, `... deps` and `... comments`. Report each result as
    PASS / FAIL / NOT-EVALUATED (conventions §11). A coverage or AC FAIL means work is left:

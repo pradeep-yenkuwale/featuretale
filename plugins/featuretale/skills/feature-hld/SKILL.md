@@ -1,6 +1,6 @@
 ---
 name: feature-hld
-description: "Stage 2 of the featuretale flow: read the approved BRD and the current architecture, interview the tech lead, and write hld.md (components, data flow, integrations, security, observability, ADRs). Use when a feature's BRD is approved and the user asks for its high-level design or architecture, or says 'continue' or 'next step' on a feature whose next stage is hld."
+description: "Stage 3 of the featuretale flow: read the approved BRD and the current architecture, interview the tech lead, and write hld.md (components, data flow, integrations, security, observability, ADRs). Use when a feature's BRD and UX spec (or its not-needed decision) are approved and the user asks for its high-level design or architecture, or says 'continue' or 'next step' on a feature whose next stage is hld."
 argument-hint: "[feature-slug]"
 allowed-tools:
   - Read
@@ -24,7 +24,7 @@ allowed-tools:
   - Bash(sh ${CLAUDE_PLUGIN_ROOT}/scripts/*)
 ---
 
-# /feature-hld: High-Level Design (stage 2)
+# /feature-hld: High-Level Design (stage 3)
 
 **Run by:** tech lead or architect. **Writes:** `architectures/<slug>/hld.md`.
 
@@ -36,13 +36,17 @@ allowed-tools:
 2. Read `architectures/_project.md` (missing → ask for `/flow-setup`, stop).
 3. Resolve the slug from `$ARGUMENTS`; with none, run `find-features.sh` and ask.
 4. Make sure you are on `feature/<slug>` (conventions §4.6).
-5. Gate: `tracker.sh get <slug>`. `brd` must be `approved`, otherwise stop and say what is
-   missing (or take an `override` with a reason). If the user says the feature doesn't
+5. Gate: `tracker.sh get <slug>`. `brd` must be `approved` and `ux` must be `approved` or
+   `not_needed` (tracker.sh enforces it), otherwise stop and say what is missing:
+   `/feature-ux <slug>` for a feature with UI (or take an `override` with a reason). If the user says the feature doesn't
    need an HLD, don't write one: run the skip check first (conventions §4.9: list any
    signs in the BRD and code that an HLD is needed, and ask), then record the skip and
    point to `/feature-lld <slug>`. If `hld` is already `approved`, point to
    `/feature-change <slug>` and stop. If it is `draft`/`in_review`, offer to resume. If it is `stale`, read the tracker log for the upstream change, update this doc for it only (add a Change history entry), set it `in_review`, and go straight to approval (re-confirmation).
-6. Read `brd.md` in full. Scan the current architecture: README, service/module folders
+6. Read `brd.md` in full, and `ux.md` with its screens if `ux` is approved: the HLD's
+   components, data flow and APIs must serve every screen and state it lists (loading,
+   offline, partial data shape the APIs and caching).
+   Read `brd.md` in full. Scan the current architecture: README, service/module folders
    from `_project.md`, other `architectures/*/hld.md`, infra files (docker-compose, k8s,
    terraform, CI), and existing integrations relevant to the BRD.
 7. **Map the connections** the feature will touch, before the interview. Start from

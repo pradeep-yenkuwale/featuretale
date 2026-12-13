@@ -91,7 +91,7 @@ answers from what you found.
   `commit_convention`)? Which of its planned files have uncommitted changes?
 - `git status --porcelain`: uncommitted changes, split into **task files** (of an
   `in_progress` task), **doc drafts** (`architectures/<slug>/*.md` other than tracker.md),
-  **tracker.md** (expected: a SHA waiting for the next commit), and **other**.
+  **UX mockups** (`architectures/<slug>/ux/`), **tracker.md** (expected: a SHA waiting for the next commit), and **other**.
 - Last 5 lines of the tracker log and `git log -5 --oneline`.
 - `review.md` verdict if present (NO-GO → fix tasks `F<n>` are the work).
 
@@ -108,7 +108,7 @@ section without a result (reproduced → failing test → root cause → baselin
 | Branch already merged (`check-branch.sh --merged`) and tracker not `done` | `/feature-close <slug>`. It can't be started automatically: tell the user to type it |
 | A stage doc in `draft` / `in_review` / `changes_requested` | that stage's skill, resuming the draft (uncommitted draft included, conventions §4.8) |
 | A stage `stale` | that stage's skill (re-confirmation, conventions §4.4) |
-| Stage approved or `skipped`, next stage `not_started` | the next stage's skill (a skipped stage counts as approved) |
+| Stage approved or `skipped`, next stage `not_started` | the next stage's skill (a skipped stage, or ux `not_needed`, counts as approved). BRD approved and `ux` `not_started` → `/feature-ux <slug>`, which records `not_needed` with the owner if the feature has no UI |
 | A task `in_progress` | `/feature-build <slug> <Tn>`: resume it (§3a there). Several → the one the user picked in §6 |
 | A task `done` without a SHA, or `in_progress` with its commit already made | `/feature-build <slug> <Tn>`: it records the existing commit, or finishes the interrupted commit step (§3a.1), instead of redoing the task |
 | Only `blocked` tasks | the decision from §6, then `/feature-build <slug> <Tn>` |

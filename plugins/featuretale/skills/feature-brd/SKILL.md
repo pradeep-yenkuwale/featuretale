@@ -117,4 +117,12 @@ accept / reject / later; fold accepted ones into the BRD.
    (and the moved `idea.md`, if any):
    `docs(<slug>): brd approved`. Never push.
    From a product seed: also `product.sh seed <product> <F-id> brd --repo <repo name> --feature <slug>`.
-4. Next: **`/feature-hld <slug>`**, owned by the tech lead or architect.
+4. **UI or not.** Ask: "Does this feature add or change anything people see or operate:
+   screens, emails, notification text, admin tools, CLI output?" (suggest the answer from
+   the stories).
+   - **Yes** → next: **`/feature-ux <slug>`** (required before the HLD), owned by the
+     designer, or the product owner when there is none.
+   - **No** → the owner confirms, then
+     `tracker.sh set <slug> ux not_needed --by "<name>" --reason "<why, e.g. backend only:
+     a new event consumer>"`, and next: **`/feature-hld <slug>`**, owned by the tech lead or
+     architect. The review flags UI files changed under a `not_needed` UX stage.

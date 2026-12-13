@@ -1,6 +1,6 @@
 ---
 name: feature-plan
-description: "Stage 4 of the featuretale flow: turn the approved BRD, HLD and LLD into plan.md, small test-first tasks with verify commands, and fill the tracker's Tasks table. Use when a feature's LLD is approved and the user asks to plan, break down or sequence the work, or says 'continue' or 'next step' on a feature whose next stage is plan."
+description: "Stage 5 of the featuretale flow: turn the approved BRD, HLD and LLD into plan.md, small test-first tasks with verify commands, and fill the tracker's Tasks table. Use when a feature's LLD is approved and the user asks to plan, break down or sequence the work, or says 'continue' or 'next step' on a feature whose next stage is plan."
 argument-hint: "[feature-slug]"
 allowed-tools:
   - Read
@@ -23,7 +23,7 @@ allowed-tools:
   - Bash(sh ${CLAUDE_PLUGIN_ROOT}/scripts/*)
 ---
 
-# /feature-plan: plan.md and tracker tasks (stage 4)
+# /feature-plan: plan.md and tracker tasks (stage 5)
 
 **Run by:** tech lead or the developer. **Writes:** `architectures/<slug>/plan.md` and the
 Tasks table in `tracker.md` (through `tracker.sh task`).
@@ -69,7 +69,8 @@ missing or no longer match the repo.
      (from `_project.md` `cmd_test_file` / `cmd_test`, made specific), and a definition of done.
    - Group tasks into milestones if the user asked for an order (e.g. backend first).
    - Add a final task to run the full suite + coverage if the plan doesn't already end that way.
-3. Check: every `AC-n` from the BRD appears in at least one task's tests. Every LLD
+3. Check: every `AC-n` from the BRD, and every `UX-n` from `ux.md` if there is one, appears
+   in at least one task's tests (UI tasks name the screen, `SC-n`, and its mockup). Every LLD
    change-list row appears in at least one task. List any gap and fix it before approval.
 4. Write `architectures/<slug>/plan.md`.
 5. For each task: `tracker.sh task <slug> <Tn> todo --title "<short title>" [--owner "<name>"]`.

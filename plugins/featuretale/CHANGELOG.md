@@ -5,6 +5,39 @@ MAJOR for breaking changes to the tracker format, file layout or skill names; MI
 skills or stages; PATCH for prompt and script fixes. Teams can pin a version and upgrade on
 purpose.
 
+## [0.6.0] - 2026-12-13
+
+### Added
+- UX at both levels, by a senior UX/UI designer (conventions §17).
+  - `/feature-ux`: **stage 2, required when a feature has UI**. Reads the BRD, the product
+    UX doc and the repo's components, then writes `ux.md` (flows with step counts, screens
+    SC-n, every state, exact copy, accessibility, analytics, `UX-n` criteria) and
+    self-contained low-fi HTML mockups in `ux/` (one per screen, a state switcher and
+    mobile/desktop widths, `index.html` gallery). Features without UI record
+    `ux: not_needed` with a name and a reason.
+  - `/product-ux`: product level, alongside `/product-cto`: design principles, navigation
+    and screen map, key journeys, design-system foundation, content and voice,
+    accessibility and localisation, UX risks with usability tests, notes per feature, and
+    mockups of the key screens. The design can't be approved until it is done or skipped.
+  - `scripts/ux-check.sh`: every screen has its mockup, every listed state is in it,
+    mockups load nothing from the network, every UX-n names real screens.
+  - `skills/_shared/wireframe-template.html`: the low-fi mockup kit.
+- Tracker stage `ux` between `brd` and `hld` (statuses incl. `not_needed`). Older trackers
+  read it as `not_needed`, so features in flight are not blocked.
+- `ac-coverage.sh` also checks `UX-n` criteria have named tests.
+- HLD, LLD (screens → components, UX criterion → test), plan, build, review (checklist
+  §2a, reviewer agent) and small-change (UI section) use the UX spec; the review flags UI
+  files changed under `ux: not_needed`.
+- Profile keys `ui_paths`, `design_system`, `cmd_a11y`; seeds carry UX notes.
+
+### Changed
+- Stage numbers in skill descriptions: BRD 1, UX 2, HLD 3, LLD 4, plan 5, build 6, review 7.
+
+### Fixed
+- Comment check: an in-place edit of a comment line is no longer reported as "appended";
+  a file's header block (usage, licence) is not "long"; the edit hook matches findings
+  against the edit itself, not the whole original file Claude Code also passes to it.
+
 ## [0.5.0] - 2026-12-13
 
 ### Added

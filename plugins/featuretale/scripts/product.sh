@@ -3,22 +3,23 @@
 # (a product is planned before it has repos).
 #
 # A product folder <home>/<product>/ holds product.md (/product-planning), product-design.md
-# (/product-design), cto-review.md (/product-cto), features/F<n>-<slug>.md (one seed per
-# feature, read by /feature-brd) and log.md (written by this script).
+# (/product-design), cto-review.md (/product-cto), ux-design.md and ux/ (/product-ux),
+# features/F<n>-<slug>.md (one seed per feature, read by /feature-brd) and log.md (written
+# by this script).
 #
 # Usage:
 #   product.sh home [--set <dir>]     print the product home (or save a new one)
 #   product.sh init <product>         create <home>/<product>/ (kebab-case slug)
 #   product.sh list                   every product with its doc statuses
 #   product.sh status <product>       doc statuses, seeds and the next step
-#   product.sh path <product> [product|design|cto|log|features]
+#   product.sh path <product> [product|design|cto|ux|log|features]
 #   product.sh set <product> <doc> <status> [--by <name>] [--self] [--reason <text>]
 #       product  draft | in_review | approved. Reopening an approved product marks an
 #                approved design stale.
 #       design   draft | in_review | approved | stale. Needs product approved. Approved also
-#                needs cto done or skipped, a passing check, and --by. Reopening an approved
-#                design marks a done CTO review stale.
-#       cto      draft | done | skipped | stale. Needs a design. skipped needs --reason.
+#                needs cto and ux done or skipped, a passing check, and --by. Reopening an
+#                approved design marks done CTO and UX reviews stale.
+#       cto, ux  draft | done | skipped | stale. Needs a design. skipped needs --reason.
 #   product.sh check <product>        traceability: personas and goals -> use cases ->
 #                                     features, slices, dependencies, evidence tags
 #   product.sh seed <product> <F-id> <status> [--repo <name>] [--feature <slug>]
@@ -54,8 +55,9 @@ pdir() { # pdir <product>: the folder, which must exist
 doc_file() {
   case "$1" in
     product) echo product.md ;; design) echo product-design.md ;; cto) echo cto-review.md ;;
+    ux) echo ux-design.md ;;
     log) echo log.md ;; features) echo features ;;
-    *) die "unknown doc '$1' (product, design, cto)" ;;
+    *) die "unknown doc '$1' (product, design, cto, ux)" ;;
   esac
 }
 
@@ -94,12 +96,15 @@ seed_ids() { # seed_ids <dir>: F-ids that have a seed file
 }
 
 next_step() { # next_step <product> <dir>
-  p=$(status_of "$2" product); d=$(status_of "$2" design); c=$(status_of "$2" cto)
+  p=$(status_of "$2" product); d=$(status_of "$2" design); c=$(status_of "$2" cto); u=$(status_of "$2" ux)
   if [ "$p" = missing ] || [ "$p" != approved ]; then echo "/product-planning $1"
   elif [ "$d" = missing ] || [ "$d" = stale ]; then echo "/product-design $1"
   elif [ "$d" = approved ]; then echo "/feature-brd <seed> in the target repo (seeds: $2/features/)"
-  elif [ "$c" = missing ] || [ "$c" = draft ] || [ "$c" = stale ]; then echo "/product-cto $1"
-  else echo "/product-design $1 (fold in the CTO review and approve)"
+  else
+    todo=""
+    case "$c" in missing|draft|stale) todo="/product-cto $1" ;; esac
+    case "$u" in missing|draft|stale) todo="${todo:+$todo and }/product-ux $1" ;; esac
+    if [ -n "$todo" ]; then echo "$todo"; else echo "/product-design $1 (fold in the CTO and UX reviews and approve)"; fi
   fi
 }
 
@@ -130,8 +135,8 @@ case "$cmd" in
     for d in "$h"/*/; do
       [ -d "$d" ] || continue
       d=${d%/}; found=1
-      printf '%s\tproduct=%s\tdesign=%s\tcto=%s\tseeds=%s\n' "$(basename "$d")" \
-        "$(status_of "$d" product)" "$(status_of "$d" design)" "$(status_of "$d" cto)" \
+      printf '%s\tproduct=%s\tdesign=%s\tcto=%s\tux=%s\tseeds=%s\n' "$(basename "$d")" \
+        "$(status_of "$d" product)" "$(status_of "$d" design)" "$(status_of "$d" cto)" "$(status_of "$d" ux)" \
         "$(seed_ids "$d" | wc -w | tr -d ' ')"
     done
     [ "$found" = 1 ] || echo "no products (home: $h)" ;;
@@ -139,8 +144,8 @@ case "$cmd" in
   status)
     [ $# -ge 1 ] || die "status needs a product"
     d=$(pdir "$1")
-    printf 'product=%s\nfolder=%s\nproduct.md=%s\nproduct-design.md=%s\ncto-review.md=%s\nseeds=%s\nnext=%s\n' \
-      "$1" "$d" "$(status_of "$d" product)" "$(status_of "$d" design)" "$(status_of "$d" cto)" \
+    printf 'product=%s\nfolder=%s\nproduct.md=%s\nproduct-design.md=%s\ncto-review.md=%s\nux-design.md=%s\nseeds=%s\nnext=%s\n' \
+      "$1" "$d" "$(status_of "$d" product)" "$(status_of "$d" design)" "$(status_of "$d" cto)" "$(status_of "$d" ux)" \
       "$(seed_ids "$d" | sed 's/ *$//')" "$(next_step "$1" "$d")"
     if [ -d "$d/features" ]; then
       for f in "$d"/features/F*.md; do
@@ -174,16 +179,20 @@ case "$cmd" in
       product:draft|product:in_review|product:approved) ;;
       design:draft|design:in_review|design:approved|design:stale) ;;
       cto:draft|cto:done|cto:skipped|cto:stale) ;;
+      ux:draft|ux:done|ux:skipped|ux:stale) ;;
       *) die "'$new' is not a status of $doc" ;;
     esac
     if [ "$doc" = design ] && [ "$new" != stale ] && [ "$(status_of "$d" product)" != approved ]; then
       refuse "product.md is not approved; finish /product-planning first"
     fi
     case "$new" in approved|done) [ -n "$by" ] || refuse "$doc $new needs --by <name> (a person approves, never the agent)" ;; esac
-    [ "$doc:$new" != cto:skipped ] || [ -n "$reason" ] || refuse "skipping the CTO review needs --reason"
+    case "$doc:$new" in cto:skipped|ux:skipped) [ -n "$reason" ] || refuse "skipping the $doc review needs --reason" ;; esac
+    case "$doc" in cto|ux) [ -f "$d/product-design.md" ] || refuse "there is no product-design.md to review; run /product-design first" ;; esac
     if [ "$doc:$new" = design:approved ]; then
       c=$(status_of "$d" cto)
       case "$c" in done|skipped) ;; *) refuse "the CTO review is '$c'; run /product-cto (or skip it with a reason) before approving the design" ;; esac
+      u=$(status_of "$d" ux)
+      case "$u" in done|skipped) ;; *) refuse "the UX review is '$u'; run /product-ux (or skip it with a reason) before approving the design" ;; esac
       if ! sh "$0" check "$prod" >/dev/null 2>&1; then
         refuse "the traceability check fails; run: product.sh check $prod"
       fi
@@ -205,16 +214,22 @@ case "$cmd" in
         fm_set "$d/product-design.md" status stale
         log_line "$d" "design: approved -> stale (product.md reopened)"
         echo "stale=design"
-        if [ "$(status_of "$d" cto)" = done ]; then
-          fm_set "$d/cto-review.md" status stale
-          log_line "$d" "cto: done -> stale (the design it reviewed is stale)"
-          echo "stale=cto"
-        fi
+        for r in cto ux; do
+          if [ "$(status_of "$d" "$r")" = done ]; then
+            fm_set "$d/$(doc_file "$r")" status stale
+            log_line "$d" "$r: done -> stale (the design it reviewed is stale)"
+            echo "stale=$r"
+          fi
+        done
       fi
-      if [ "$doc" = design ] && [ "$(status_of "$d" cto)" = done ]; then
-        fm_set "$d/cto-review.md" status stale
-        log_line "$d" "cto: done -> stale (product-design.md reopened)"
-        echo "stale=cto"
+      if [ "$doc" = design ]; then
+        for r in cto ux; do
+          if [ "$(status_of "$d" "$r")" = done ]; then
+            fm_set "$d/$(doc_file "$r")" status stale
+            log_line "$d" "$r: done -> stale (product-design.md reopened)"
+            echo "stale=$r"
+          fi
+        done
       fi
     fi
     echo "$doc=$new" ;;
@@ -315,6 +330,6 @@ case "$cmd" in
     printf 'result=FAIL\n%s\nfindings=%s\n---\n%s\n' "$counts" "$(printf '%s\n' "$finds" | awk 'END { print NR }')" "$finds"
     exit 1 ;;
 
-  -h|--help|"") sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'; [ -n "$cmd" ] && exit 0; exit 64 ;;
+  -h|--help|"") sed -n '2,31p' "$0" | sed 's/^# \{0,1\}//'; [ -n "$cmd" ] && exit 0; exit 64 ;;
   *) die "unknown command '$cmd' (home, init, list, status, path, set, check, seed, log)" ;;
 esac

@@ -72,6 +72,12 @@ Look, don't guess. For each value, note the file that proves it.
 - **Shared code (`shared_paths`):** folders that hold constants/enums, utilities/helpers and
   common services (e.g. `src/common/`, `shared/`, `lib/utils/`, `core/`). List what exists;
   if nothing does, leave it empty and say so.
+- **UI (`ui_paths`, `design_system`, `cmd_a11y`):** screen and component folders (React/Vue/
+  Angular components and pages, Flutter `lib/` screens and widgets, SwiftUI views, Android
+  layouts or Compose, server templates), the component library and design tokens (theme
+  files, Tailwind config, Storybook), and an accessibility check (jest-axe, axe/pa11y,
+  eslint-plugin-jsx-a11y, Flutter's accessibility guideline tests). Backend-only repo →
+  leave all three empty and say so.
 - **Complexity (`cmd_complexity`, `complexity_max`, `complexity_match`):** an existing
   complexity rule (ESLint `complexity`, flake8 C901, gocyclo, a metrics plugin) and its
   limit. Build the command from the template examples so it runs on `<files>` and exits

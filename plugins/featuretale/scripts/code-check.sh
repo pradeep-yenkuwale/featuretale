@@ -72,10 +72,12 @@ done
 [ -n "$base" ] || base=$(profile_get base_branch)
 [ -n "$base" ] || base=main
 
-# Line numbers added in a "git diff -U0" (one per line).
+# The new-side line numbers of a "git diff -U0", one per line. A line that replaces a removed one
+# (an in-place edit) carries an "m" suffix, so editing a comment isn't read as appending.
 added_lines() {
-  awk '/^@@/ { s = $3; sub(/^\+/, "", s); n = split(s, a, ","); st = a[1] + 0; c = (n > 1) ? a[2] + 0 : 1
-    for (i = 0; i < c; i++) print st + i }'
+  awk '/^@@/ { o = $2; sub(/^-/, "", o); k = split(o, b, ","); oc = (k > 1) ? b[2] + 0 : 1
+    s = $3; sub(/^\+/, "", s); n = split(s, a, ","); st = a[1] + 0; c = (n > 1) ? a[2] + 0 : 1
+    for (i = 0; i < c; i++) print (st + i) (i < oc ? "m" : "") }'
 }
 
 # comment_findings <path> <added line numbers | all>: reads the file on stdin.
@@ -90,7 +92,7 @@ comment_findings() {
   ADDED="$2" awk -v style="$style" -v path="$1" -v Q="'" '
     function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
     function has(text, alts) { return text ~ ("(^|[^a-z0-9_])(" alts ")([^a-z0-9_]|$)") }
-    BEGIN { all = (ENVIRON["ADDED"] == "all"); n = split(ENVIRON["ADDED"], a, /[ \n]+/); for (i = 1; i <= n; i++) add[a[i] + 0] = 1 }
+    BEGIN { all = (ENVIRON["ADDED"] == "all"); n = split(ENVIRON["ADDED"], a, /[ \n]+/); for (i = 1; i <= n; i++) { add[a[i] + 0] = 1; if (a[i] ~ /m$/) mod[a[i] + 0] = 1 } }
     { sub(/\r$/, ""); L[NR] = $0 }
     END {
       inb = 0
@@ -108,9 +110,9 @@ comment_findings() {
       while (i <= NR) {
         if (!com[i]) { i++; continue }
         st = i; while (i <= NR && com[i]) i++; en = i - 1
-        na = 0; nold = 0; cnt = 0; text = ""
+        na = 0; nold = 0; nnew = 0; cnt = 0; text = ""
         for (j = st; j <= en; j++) {
-          if (all || (j in add)) na++; else nold++
+          if (all || (j in add)) { na++; if (!(j in mod)) nnew++ } else nold++
           t = trim(L[j]); body = t
           sub(/^(\/\*+|\/\/+|#+|--+|\*+\/|\*+)[ \t]*/, "", body); sub(/[ \t]*\*+\/$/, "", body)
           if (body != "" && body !~ /^@[A-Za-z]/) cnt++
@@ -121,13 +123,15 @@ comment_findings() {
         target = (k <= NR) ? trim(L[k]) : ""
         low = tolower(text); kinds = ""
         if (target != "" && target !~ kw && (target ~ /^[A-Z][A-Z0-9_]*,$/ || (target ~ /,$/ && target ~ entryre))) kinds = kinds ",entry"
-        if (cnt > 3) kinds = kinds ",long"
+        # The file header (usage, licence) is documentation that grows: not long, not appended.
+        header = (st == 1 || (st == 2 && L[1] ~ /^(#!|<\?php)/))
+        if (cnt > 3 && !header) kinds = kinds ",long"
         if (has(low, "(added|updated|changed|renamed|removed|modified|fixed|introduced|replaced) (for|by|from|in|to|on|as part of)|fix(es|ed)? for|previously|formerly|used to|no longer|until now") ||
             text ~ /(^|[^A-Za-z0-9])(T[0-9]+|BUG-[0-9]+)([^A-Za-z0-9]|$)/ || text ~ /20[0-9][0-9]-[01][0-9]-[0-3][0-9]/ ||
             low ~ /^ *(new|old|update|updated|edit|edited|changed|change): /) kinds = kinds ",history"
         if (has(low, "same as|same marker|same reason|same kind|as above|see above|as before|unlike|sharper|like the (one|line|entry|key|member|case) (above|before)")) kinds = kinds ",comparison"
         if (has(low, "(named|renamed|called) [^ ]+ (to|so|because)|naming")) kinds = kinds ",naming"
-        if (nold && na) kinds = kinds ",appended"
+        if (nold && nnew && !header) kinds = kinds ",appended"
         if (kinds == "") continue
         first = trim(text); if (length(first) > 80) first = substr(first, 1, 77) "..."
         printf "%s:%d-%d\t%s\t%s\n", path, st, en, substr(kinds, 2), first

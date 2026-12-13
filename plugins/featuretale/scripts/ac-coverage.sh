@@ -6,7 +6,7 @@
 # This checks that the tests EXIST; whether they PASS comes from the test run.
 #
 # Usage:
-#   ac-coverage.sh <spec-file>            AC ids from brd.md / mini-spec.md
+#   ac-coverage.sh <spec-file>            AC ids from brd.md / mini-spec.md, UX ids from ux.md
 #   ac-coverage.sh --bug <id>             a test named "BUG-<id>: ..." exists
 #
 # Test files: the paths in test_paths (space separated) in architectures/_project.md, else any
@@ -50,12 +50,12 @@ case "$1" in
   *)
     spec=$1
     [ -f "$spec" ] || die "spec not found: $spec"
-    ids=$(grep -oE 'AC-[0-9]+' "$spec" | sort -u -t- -k2,2n | tr '\n' ' ') ;;
+    ids=$(grep -oE '(AC|UX)-[0-9]+' "$spec" | sort -t- -k1,1 -k2,2n -u | tr '\n' ' ') ;;
 esac
 
 level=$(profile_get ac_test_level)
 if [ -z "$(printf '%s' "$ids" | tr -d ' ')" ]; then
-  printf 'result=NOT-EVALUATED\nlevel=%s\nfound=0\ntotal=0\nmissing=\nreason=no AC ids (AC-n) found in %s\n---\n' "${level:-unset}" "${spec:-spec}"
+  printf 'result=NOT-EVALUATED\nlevel=%s\nfound=0\ntotal=0\nmissing=\nreason=no AC or UX ids (AC-n, UX-n) found in %s\n---\n' "${level:-unset}" "${spec:-spec}"
   exit 2
 fi
 
@@ -63,9 +63,9 @@ hits=$(mktemp 2>/dev/null || printf '%s/featuretale-ac.%s' "${TMPDIR:-/tmp}" "$$
 trap 'rm -f "$hits"' EXIT INT TERM
 paths=$(profile_get test_paths)
 cd "$ROOT"
-# One pass over the repo: every "AC-n:" / "BUG-x:" occurrence with file and line.
+# One pass over the repo: every "AC-n:" / "UX-n:" / "BUG-x:" occurrence with file and line.
 # shellcheck disable=SC2086
-git grep --untracked -n -I -o -E '(AC-[0-9]+|BUG-[A-Za-z0-9-]+):' -- ${paths:-.} ':!architectures' 2>/dev/null \
+git grep --untracked -n -I -o -E '((AC|UX)-[0-9]+|BUG-[A-Za-z0-9-]+):' -- ${paths:-.} ':!architectures' 2>/dev/null \
   | awk -v custom="${paths:+1}" '
       # Test files across stacks: test/ tests/ __tests__/ spec/ e2e/ integration_test/ folders,
       # *.test.* *.spec.* *_test.* *_spec.* test_*.py, FooTest(s).java/.kt/.cs/.swift/.php,
